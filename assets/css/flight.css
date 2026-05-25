@@ -1,0 +1,223 @@
+/* =============================================
+   FLIGHT.CSS — Flight booking page styles
+   ============================================= */
+
+body { font-family: 'DM Sans', sans-serif; }
+
+/* HERO */
+.flight-hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 8rem 3rem 4rem;
+  position: relative; overflow: hidden;
+}
+
+.flight-hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 30%, rgba(215,38,56,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 20% 70%, rgba(247,201,72,0.08) 0%, transparent 60%),
+    var(--black);
+}
+
+.hero-plane-bg {
+  position: absolute; right: -5%; top: 50%; transform: translateY(-50%);
+  font-size: 28rem; opacity: 0.04; z-index: 0;
+  animation: floatPlane 8s ease-in-out infinite;
+  user-select: none; pointer-events: none;
+}
+@keyframes floatPlane {
+  0%, 100% { transform: translateY(-50%) rotate(-5deg); }
+  50%       { transform: translateY(-55%) rotate(-3deg); }
+}
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(247,201,72,0.1); border: 1px solid rgba(247,201,72,0.3);
+  color: var(--yellow); font-family: 'DM Sans', sans-serif;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.15em;
+  text-transform: uppercase; padding: 0.4rem 1rem; width: fit-content; margin-bottom: 1.5rem;
+  position: relative; z-index: 1; animation: fadeUp 0.6s ease both;
+}
+
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4rem, 10vw, 9rem);
+  line-height: 0.9; letter-spacing: 0.02em;
+  position: relative; z-index: 1;
+  animation: fadeUp 0.7s ease 0.1s both;
+}
+.hero-title .accent { color: var(--red); }
+.hero-title .yellow { color: var(--yellow); }
+
+.hero-sub {
+  font-size: 1rem; color: rgba(242,239,232,0.55);
+  max-width: 420px; margin-top: 1.2rem; line-height: 1.7;
+  position: relative; z-index: 1;
+  animation: fadeUp 0.7s ease 0.2s both;
+}
+
+/* SEARCH CARD */
+.search-card {
+  position: relative; z-index: 2;
+  background: var(--black-2);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-top: 3px solid var(--red);
+  padding: 2.5rem; margin-top: 3rem; max-width: 900px;
+  animation: fadeUp 0.8s ease 0.3s both;
+}
+
+.trip-tabs { display: flex; margin-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.trip-tab {
+  padding: 0.6rem 1.4rem; font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  background: none; border: none; color: rgba(242,239,232,0.45);
+  cursor: pointer; transition: all 0.2s;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.trip-tab.active { color: var(--yellow); border-bottom-color: var(--yellow); }
+.trip-tab:hover:not(.active) { color: var(--white); }
+
+.search-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto;
+  gap: 1px; background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.07);
+}
+
+.field {
+  background: var(--black-3); padding: 1rem 1.2rem;
+  display: flex; flex-direction: column; gap: 0.3rem;
+  cursor: pointer; transition: background 0.15s;
+}
+.field:hover { background: #2e2e2e; }
+.field:focus-within { background: #2a2a2a; outline: 2px solid var(--red); outline-offset: -2px; }
+
+.field-label {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.65rem; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--red);
+  display: flex; align-items: center; gap: 0.4rem;
+}
+
+.field input, .field select {
+  background: none; border: none; outline: none;
+  color: var(--white); font-family: 'DM Sans', sans-serif;
+  font-size: 1rem; font-weight: 300; width: 100%;
+}
+.field input::placeholder { color: rgba(242,239,232,0.3); }
+.field select option { background: var(--black-2); }
+.field-sub { font-size: 0.72rem; color: var(--gray); font-family: 'DM Sans', sans-serif; }
+
+.search-btn {
+  background: var(--red); border: none;
+  color: var(--white); font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem; letter-spacing: 0.1em;
+  padding: 0 2rem; cursor: pointer; transition: background 0.2s;
+  writing-mode: vertical-lr; text-orientation: mixed;
+}
+.search-btn:hover { background: var(--red-light); }
+
+.search-extras {
+  display: flex; align-items: center; gap: 2rem; margin-top: 1.2rem; flex-wrap: wrap;
+}
+.checkbox-row {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem; color: rgba(242,239,232,0.5); cursor: pointer;
+}
+.checkbox-row input { accent-color: var(--red); }
+
+/* DESTINATIONS GRID */
+.dest-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 260px 200px;
+  gap: 1px; background: rgba(255,255,255,0.05);
+}
+
+.dest-card {
+  position: relative; overflow: hidden; cursor: pointer;
+  background: var(--black-3);
+}
+.dest-card:first-child { grid-row: span 2; }
+.dest-card:hover .dest-overlay { opacity: 1; }
+.dest-card:hover .dest-bg { transform: scale(1.08); }
+
+.dest-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  transition: transform 0.6s ease; filter: brightness(0.55);
+}
+.dest-bg::after {
+  content: attr(data-icon);
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 5rem; opacity: 0.25;
+}
+.dest-bg.paris  { background: linear-gradient(135deg,#1a1a2e,#16213e,#0f3460); }
+.dest-bg.dubai  { background: linear-gradient(135deg,#2d1b00,#5c3800,#8B6914); }
+.dest-bg.tokyo  { background: linear-gradient(135deg,#1a0a0a,#3d0a14,#6b1a2a); }
+.dest-bg.nyc    { background: linear-gradient(135deg,#0a0a1a,#1a1a3d,#2a2a6b); }
+.dest-bg.london { background: linear-gradient(135deg,#0a1a0a,#1a3d1a,#1a5c1a); }
+
+.dest-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(215,38,56,0.7) 0%, transparent 60%);
+  opacity: 0; transition: opacity 0.4s;
+}
+
+.dest-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 1.5rem; }
+.dest-city {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; line-height: 1;
+}
+.dest-card:first-child .dest-city { font-size: 3rem; }
+.dest-country { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: rgba(242,239,232,0.6); letter-spacing: 0.1em; text-transform: uppercase; }
+.dest-price-from { font-family: 'DM Sans', sans-serif; font-size: 0.65rem; color: rgba(242,239,232,0.5); text-transform: uppercase; letter-spacing: 0.08em; }
+.dest-price-amt  { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; color: var(--yellow); }
+
+/* DEALS GRID */
+.deals-grid {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 1px; background: rgba(255,255,255,0.05);
+}
+
+.deal-card {
+  background: var(--black-2); padding: 1.8rem;
+  border-top: 2px solid transparent;
+  transition: border-color 0.3s, background 0.3s; cursor: pointer;
+}
+.deal-card:hover { background: var(--black-3); border-top-color: var(--red); }
+
+.deal-badge {
+  display: inline-block;
+  background: var(--red); color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; padding: 0.25rem 0.6rem; margin-bottom: 1rem;
+  clip-path: polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+}
+.deal-badge.hot { background: var(--yellow); color: var(--black); }
+
+.deal-route { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
+.deal-city  { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; }
+.deal-arrow { color: var(--red); font-size: 1rem; }
+.deal-airline { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--gray); margin-bottom: 0.8rem; }
+
+.deal-footer {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  margin-top: 1rem; padding-top: 1rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.deal-date  { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; color: var(--gray); }
+.deal-price { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--yellow); }
+.deal-price span { font-family: 'DM Sans', sans-serif; font-size: 0.7rem; color: var(--gray); }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .flight-hero { padding: 7rem 1.5rem 3rem; }
+  .search-grid { grid-template-columns: 1fr 1fr; }
+  .search-btn { writing-mode: horizontal-tb; padding: 1rem; grid-column: span 2; }
+  .dest-grid { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  .dest-card:first-child { grid-row: span 1; }
+  .deals-grid { grid-template-columns: 1fr; }
+}

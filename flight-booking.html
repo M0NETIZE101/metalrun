@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkyRush — Flight Booking | TravelHub</title>
+  <link rel="stylesheet" href="assets/css/base.css"/>
+  <link rel="stylesheet" href="assets/css/flight.css"/>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-left">
+      <a class="nav-logo" href="index.html">
+        <div class="logo-icon">✈</div>
+        Travel<span class="logo-red">Hub</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="flight-booking.html" class="active">Flights</a></li>
+        <li><a href="bus-booking.html">Bus Tickets</a></li>
+        <li><a href="#">Offers</a></li>
+      </ul>
+    </div>
+    <div class="nav-right">
+      <a class="btn-ghost" href="index.html">← Back</a>
+      <a class="btn-solid" href="#">Sign Up</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="flight-hero">
+    <div class="flight-hero-bg"></div>
+    <div class="hero-plane-bg">✈</div>
+
+    <div class="hero-tag">✦ 500+ Airlines · 150+ Countries</div>
+
+    <h1 class="hero-title">
+      YOUR NEXT<br>
+      <span class="accent">GREAT</span><br>
+      <span class="yellow">JOURNEY</span>
+    </h1>
+    <p class="hero-sub">Book flights at unbeatable prices. Compare hundreds of airlines and find your perfect route in seconds.</p>
+
+    <!-- SEARCH CARD -->
+    <div class="search-card">
+      <div class="trip-tabs">
+        <button class="trip-tab active">One Way</button>
+        <button class="trip-tab">Round Trip</button>
+        <button class="trip-tab">Multi-City</button>
+      </div>
+
+      <div class="search-grid">
+        <div class="field">
+          <div class="field-label">✈ From</div>
+          <input id="from-city" type="text" placeholder="City or Airport" value="Kathmandu (KTM)"/>
+          <div class="field-sub">Nepal</div>
+        </div>
+        <div class="field">
+          <div class="field-label">🛬 To</div>
+          <input id="to-city" type="text" placeholder="City or Airport"/>
+          <div class="field-sub">Destination</div>
+        </div>
+        <div class="field">
+          <div class="field-label">📅 Depart</div>
+          <input id="depart-date" type="date"/>
+          <div class="field-sub">Choose date</div>
+        </div>
+        <div class="field">
+          <div class="field-label">👤 Passengers</div>
+          <select>
+            <option>1 Adult</option>
+            <option>2 Adults</option>
+            <option>3 Adults</option>
+            <option>2 Adults, 1 Child</option>
+          </select>
+          <div class="field-sub">Economy</div>
+        </div>
+        <button class="search-btn">SEARCH</button>
+      </div>
+
+      <div class="search-extras">
+        <label class="checkbox-row"><input type="checkbox" checked/> Flexible dates</label>
+        <label class="checkbox-row"><input type="checkbox"/> Direct flights only</label>
+        <label class="checkbox-row"><input type="checkbox"/> Add nearby airports</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS BAND -->
+  <div class="stats-band">
+    <div class="stat"><div class="stat-num">500+</div><div class="stat-label">Airlines</div></div>
+    <div class="stat"><div class="stat-num">2M+</div><div class="stat-label">Routes</div></div>
+    <div class="stat"><div class="stat-num">150+</div><div class="stat-label">Countries</div></div>
+    <div class="stat"><div class="stat-num">40%</div><div class="stat-label">Avg. Savings</div></div>
+    <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">Support</div></div>
+  </div>
+
+  <!-- DESTINATIONS -->
+  <section class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-pre"><div class="pre-line"></div><div class="pre-text">Trending Now</div></div>
+        <div class="section-title">TOP DESTINATIONS</div>
+      </div>
+      <a class="section-link" href="#">View All →</a>
+    </div>
+
+    <div class="dest-grid">
+      <div class="dest-card">
+        <div class="dest-bg paris" data-icon="🗼"></div>
+        <div class="dest-overlay"></div>
+        <div class="dest-info">
+          <div class="dest-city">Paris</div>
+          <div class="dest-country">France · Europe</div>
+          <div class="dest-price-from">From</div>
+          <div class="dest-price-amt">$419</div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <div class="dest-bg dubai" data-icon="🌆"></div>
+        <div class="dest-overlay"></div>
+        <div class="dest-info">
+          <div class="dest-city">Dubai</div>
+          <div class="dest-country">UAE · Middle East</div>
+          <div class="dest-price-from">From</div>
+          <div class="dest-price-amt">$289</div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <div class="dest-bg tokyo" data-icon="⛩️"></div>
+        <div class="dest-overlay"></div>
+        <div class="dest-info">
+          <div class="dest-city">Tokyo</div>
+          <div class="dest-country">Japan · Asia</div>
+          <div class="dest-price-from">From</div>
+          <div class="dest-price-amt">$599</div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <div class="dest-bg nyc" data-icon="🗽"></div>
+        <div class="dest-overlay"></div>
+        <div class="dest-info">
+          <div class="dest-city">New York</div>
+          <div class="dest-country">USA · Americas</div>
+          <div class="dest-price-from">From</div>
+          <div class="dest-price-amt">$799</div>
+        </div>
+      </div>
+      <div class="dest-card">
+        <div class="dest-bg london" data-icon="🎡"></div>
+        <div class="dest-overlay"></div>
+        <div class="dest-info">
+          <div class="dest-city">London</div>
+          <div class="dest-country">UK · Europe</div>
+          <div class="dest-price-from">From</div>
+          <div class="dest-price-amt">$559</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEALS -->
+  <section class="section" style="padding-top:0">
+    <div class="section-header">
+      <div>
+        <div class="section-pre"><div class="pre-line"></div><div class="pre-text">Limited Time</div></div>
+        <div class="section-title">FLASH DEALS</div>
+      </div>
+      <a class="section-link" href="#">All Deals →</a>
+    </div>
+
+    <div class="deals-grid">
+      <div class="deal-card">
+        <div class="deal-badge hot">🔥 Hot Deal</div>
+        <div class="deal-route">
+          <span class="deal-city">KTM</span>
+          <span class="deal-arrow">→</span>
+          <span class="deal-city">DXB</span>
+        </div>
+        <div class="deal-airline">✈ Emirates · 3h 45m · Direct</div>
+        <div class="deal-footer">
+          <div class="deal-date">Jun 10 – Jun 17</div>
+          <div class="deal-price">$289 <span>/ person</span></div>
+        </div>
+      </div>
+      <div class="deal-card">
+        <div class="deal-badge">Sale</div>
+        <div class="deal-route">
+          <span class="deal-city">KTM</span>
+          <span class="deal-arrow">→</span>
+          <span class="deal-city">BKK</span>
+        </div>
+        <div class="deal-airline">✈ Thai Airways · 2h 30m · Direct</div>
+        <div class="deal-footer">
+          <div class="deal-date">Jul 5 – Jul 12</div>
+          <div class="deal-price">$199 <span>/ person</span></div>
+        </div>
+      </div>
+      <div class="deal-card">
+        <div class="deal-badge">Weekend</div>
+        <div class="deal-route">
+          <span class="deal-city">KTM</span>
+          <span class="deal-arrow">→</span>
+          <span class="deal-city">SIN</span>
+        </div>
+        <div class="deal-airline">✈ Singapore Air · 4h 20m · Direct</div>
+        <div class="deal-footer">
+          <div class="deal-date">Aug 2 – Aug 9</div>
+          <div class="deal-price">$349 <span>/ person</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-col">
+      <a class="nav-logo" href="index.html" style="margin-bottom:1rem;display:inline-block">
+        <div class="logo-icon">✈</div>
+        Travel<span class="logo-red">Hub</span>
+      </a>
+      <p class="footer-desc">Your trusted flight booking partner. 500+ airlines, best fares guaranteed.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Flights</h4>
+      <ul>
+        <li><a href="#">Popular Routes</a></li>
+        <li><a href="#">Flash Deals</a></li>
+        <li><a href="#">My Bookings</a></li>
+        <li><a href="#">Airline Info</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Support</h4>
+      <ul>
+        <li><a href="#">Help Center</a></li>
+        <li><a href="#">Cancellations</a></li>
+        <li><a href="#">Baggage Policy</a></li>
+        <li><a href="#">Contact Us</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Terms of Service</a></li>
+        <li><a href="#">Cookie Policy</a></li>
+        <li><a href="#">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+  <div class="footer-bottom">
+    <span>© 2026 TravelHub — SkyRush Flights. All rights reserved.</span>
+    <span><a href="index.html" style="color:var(--yellow)">← Back to TravelHub Home</a></span>
+  </div>
+
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/flight.js"></script>
+</body>
+</html>

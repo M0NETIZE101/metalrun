@@ -1,0 +1,215 @@
+/* =============================================
+   MAIN.CSS — Home / Landing page styles
+   ============================================= */
+
+/* HERO */
+.home-hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 10rem 3rem 5rem;
+  position: relative; overflow: hidden;
+}
+
+.hero-bg-gradient {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 60% at 75% 40%, rgba(215,38,56,0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 40% at 15% 65%, rgba(247,201,72,0.07) 0%, transparent 60%),
+    var(--black);
+}
+
+.hero-deco-line {
+  position: absolute; left: 0; bottom: 0; right: 0; height: 3px;
+  background: repeating-linear-gradient(90deg, var(--yellow) 0, var(--yellow) 30px, transparent 30px, transparent 50px);
+}
+
+.hero-content { position: relative; z-index: 1; }
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  background: rgba(247,201,72,0.08); border: 1px solid rgba(247,201,72,0.25);
+  color: var(--yellow); font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em;
+  text-transform: uppercase; padding: 0.35rem 1rem;
+  margin-bottom: 1.8rem;
+  animation: fadeUp 0.6s ease both;
+}
+
+.home-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4.5rem, 11vw, 10rem);
+  line-height: 0.88; letter-spacing: 0.02em;
+  animation: fadeUp 0.7s ease 0.1s both;
+}
+.home-title .t-outline {
+  -webkit-text-stroke: 2px var(--white);
+  color: transparent;
+}
+.home-title .t-red  { color: var(--red-light); }
+.home-title .t-yellow { color: var(--yellow); }
+
+.home-sub {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem; color: var(--gray-light); max-width: 480px;
+  line-height: 1.7; margin-top: 1.5rem;
+  animation: fadeUp 0.7s ease 0.2s both;
+}
+
+/* SERVICE CARDS */
+.services {
+  padding: 0 3rem 6rem;
+  position: relative; z-index: 2;
+  animation: fadeUp 0.8s ease 0.35s both;
+}
+
+.services-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  background: rgba(255,255,255,0.04);
+  max-width: 1100px;
+}
+
+.service-card {
+  background: var(--black-2);
+  padding: 3rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+  text-decoration: none; color: var(--white);
+  cursor: pointer; transition: background 0.25s;
+  position: relative; overflow: hidden;
+  border-top: 3px solid transparent;
+  transition: background 0.25s, border-color 0.25s;
+}
+.service-card:hover { background: var(--black-3); }
+.service-card.flight:hover { border-top-color: var(--red); }
+.service-card.bus:hover    { border-top-color: var(--yellow); }
+
+.card-icon {
+  font-size: 3.5rem; line-height: 1;
+  filter: drop-shadow(0 0 20px rgba(247,201,72,0.2));
+  transition: transform 0.4s ease;
+}
+.service-card:hover .card-icon { transform: scale(1.1) rotate(-3deg); }
+
+.card-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: rgba(215,38,56,0.15); border: 1px solid rgba(215,38,56,0.3);
+  color: var(--red-light); font-family: 'Outfit', sans-serif;
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; padding: 0.25rem 0.7rem;
+  width: fit-content;
+}
+.service-card.bus .card-badge {
+  background: rgba(247,201,72,0.1); border-color: rgba(247,201,72,0.25);
+  color: var(--yellow);
+}
+
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 2.8rem; font-weight: 900; text-transform: uppercase; line-height: 1;
+}
+
+.card-desc {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.88rem; color: var(--gray-light); line-height: 1.6;
+  max-width: 360px;
+}
+
+.card-features {
+  display: flex; flex-wrap: wrap; gap: 0.6rem;
+  list-style: none;
+}
+.card-features li {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem; color: var(--gray);
+  display: flex; align-items: center; gap: 0.35rem;
+}
+.card-features li::before { content: '—'; color: var(--red); font-weight: 700; }
+.service-card.bus .card-features li::before { color: var(--yellow); }
+
+.card-cta {
+  display: inline-flex; align-items: center; gap: 0.8rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.1rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--white);
+  margin-top: auto;
+}
+.card-arrow {
+  width: 38px; height: 38px;
+  background: var(--red); display: flex; align-items: center;
+  justify-content: center; font-size: 1rem;
+  transition: background 0.2s, transform 0.2s;
+}
+.service-card.bus .card-arrow { background: var(--yellow); color: var(--black); }
+.service-card:hover .card-arrow { transform: translateX(4px); }
+
+/* BG DECO NUMBERS */
+.card-deco {
+  position: absolute; right: 1.5rem; bottom: -0.5rem;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 9rem; opacity: 0.04; line-height: 1;
+  user-select: none; pointer-events: none;
+}
+
+/* STATS */
+.stats-band {
+  background: var(--yellow); padding: 1.8rem 3rem;
+  display: flex; justify-content: space-around; align-items: center;
+  border-top: 2px solid var(--yellow-dark);
+  position: relative;
+}
+.stats-band::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 6px; background: var(--red);
+}
+.stat { text-align: center; }
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.6rem; color: var(--black); line-height: 1;
+}
+.stat-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.7rem; font-weight: 600; color: var(--black-3);
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+
+/* WHY SECTION */
+.why-section {
+  padding: 5rem 3rem;
+  display: grid; grid-template-columns: 1fr 2fr; gap: 4rem; align-items: center;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+.why-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem; line-height: 1; margin-bottom: 1rem;
+}
+.why-title span { color: var(--red-light); }
+.why-desc {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.9rem; color: var(--gray-light); line-height: 1.7;
+}
+
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(255,255,255,0.05); }
+.why-item {
+  background: var(--black-2); padding: 2rem;
+  display: flex; flex-direction: column; gap: 0.6rem;
+  border-left: 3px solid transparent; transition: border-color 0.3s, background 0.3s;
+}
+.why-item:hover { background: var(--black-3); border-left-color: var(--yellow); }
+.why-item-icon { font-size: 1.6rem; }
+.why-item-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.1rem; font-weight: 700; text-transform: uppercase;
+}
+.why-item-desc {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.78rem; color: var(--gray); line-height: 1.5;
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .home-hero { padding: 8rem 1.5rem 4rem; }
+  .services { padding: 0 1.5rem 4rem; }
+  .services-grid { grid-template-columns: 1fr; }
+  .stats-band { padding: 1.5rem; flex-wrap: wrap; gap: 1.5rem; }
+  .why-section { grid-template-columns: 1fr; gap: 2rem; padding: 3rem 1.5rem; }
+  .why-grid { grid-template-columns: 1fr; }
+}
