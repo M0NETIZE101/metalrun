@@ -89,7 +89,7 @@ uiStyle.textContent = `
 
   .mr-bottom { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .mr-play {
-    --s: clamp(116px, min(36vw, 22vh), 176px);
+    --s: clamp(58px, min(18vw, 11vh), 88px);
     width: var(--s); height: var(--s); border-radius: 50%; position: relative;
     border: calc(var(--s) * .07) solid #ffd21f; display: grid; place-items: center;
     background: radial-gradient(circle at 38% 28%, #ff8f73 0%, #f2402c 45%, #b5160f 100%);
@@ -976,22 +976,92 @@ function switchAnimation(name, fadeDuration = 0.2) {
   activeAction = nextAction;
 }
 
-// Optional clips: drop jump.fbx / slide.fbx into /models and they are picked up automatically.
-async function loadClip(name, path, once = false) {
+// Hips translation units: GLB files are in metres, FBX skeletons in centimetres.
+function hipsUnitScale(toRigUnits) {
+  const hips = character.getObjectByName('mixamorigHips');
+  const rigInCm = hips ? hips.position.y > 10 : false;
+  return { hips, scale: toRigUnits === 'fromMetres' ? (rigInCm ? 100 : 1) : (rigInCm ? 1 : 0.01) };
+}
+
+function addAction(name, clip, once) {
+  const action = mixer.clipAction(clip);
+  if (once) {
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+  }
+  actions[name] = action;
+}
+
+// Legacy FBX clip (used only when the .glb version is missing)
+async function loadFbxClip(name, path, once = false) {
   try {
     const fbx = await fbxLoader.loadAsync(path);
-    if (fbx.animations.length > 0) {
-      const action = mixer.clipAction(fbx.animations[0]);
-      if (once) {
-        action.setLoop(THREE.LoopOnce, 1);
-        action.clampWhenFinished = true;
-      }
-      actions[name] = action;
+    if (fbx.animations.length === 0) return false;
+    const clip = fbx.animations[0];
+    const { hips, scale } = hipsUnitScale('fromCm');
+    for (const track of clip.tracks.slice()) {
+      if (!track.name.endsWith('.position')) continue;
+      if (!hips) { clip.tracks.splice(clip.tracks.indexOf(track), 1); continue; }
+      for (let i = 0; i < track.values.length; i++) track.values[i] *= scale;
     }
+    addAction(name, clip, once);
+    return true;
   } catch (err) {
-    console.info(`Optional clip ${path} not found - using fallback.`);
+    return false;
   }
 }
+
+// GLB clips are animation-only files (no character mesh), see models/*.glb.
+//   lockZ   - play in place (the slide clip travels ~5.8 m forward)
+//   clampUp - drop upward hips travel (the game's jump physics already lifts the character)
+async function loadGlbClip(name, path, { once = false, lockZ = false, clampUp = false } = {}) {
+  try {
+    const gltf = await new GLTFLoader().loadAsync(path);
+    const clip = gltf.animations[0];
+    if (!clip) throw new Error('no animation in file');
+    const { hips, scale } = hipsUnitScale('fromMetres');
+    for (const track of clip.tracks.slice()) {
+      if (!track.name.endsWith('.position')) continue;
+      if (!hips) { clip.tracks.splice(clip.tracks.indexOf(track), 1); continue; }
+      const v = track.values;
+      const restY = v[1];
+      const z0 = v[2];
+      for (let i = 0; i < v.length; i += 3) {
+        v[i] *= scale;
+        v[i + 1] = (clampUp ? Math.min(v[i + 1], restY) : v[i + 1]) * scale;
+        v[i + 2] = (lockZ ? z0 : v[i + 2]) * scale;
+      }
+    }
+    addAction(name, clip, once);
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+async function loadClip(name, baseName, glbOptions = {}) {
+  if (await loadGlbClip(name, `./models/${baseName}.glb`, glbOptions)) return;
+  if (await loadFbxClip(name, `./models/${baseName}.fbx`, glbOptions.once)) return;
+  console.info(`No ${baseName}.glb / ${baseName}.fbx found - skipping the "${name}" animation.`);
+}
+
+// Character: models/run.glb (mesh + run clip), falling back to models/run.fbx
+async function loadCharacterModel() {
+  try {
+    const gltf = await new GLTFLoader().loadAsync('./models/run.glb');
+    return { object: gltf.scene, animations: gltf.animations };
+  } catch (err) {
+    console.info('run.glb not found, falling back to run.fbx');
+    const fbx = await fbxLoader.loadAsync('./models/run.fbx');
+    return { object: fbx, animations: fbx.animations };
+  }
+}
+
+// Jump: start the clip at take-off (skips the wind-up crouch); airborne part is ~0.63 s vs ~0.67 s in-game
+const JUMP_CLIP_START = 0.7;
+const JUMP_CLIP_SPEED = 0.95;
+// Slide: the 1.53 s clip is sped up to fit SLIDE_DURATION (drop, hold low, stand up)
+const SLIDE_CLIP_SPEED = 2.0;
 
 async function init() {
   const [diffuseMap, normalMap, roughnessMap, metallicMap] = await Promise.all([
@@ -1010,7 +1080,7 @@ async function init() {
     roughness: roughnessMap ? 0.85 : 0.75,
   });
 
-  const runFbx = await fbxLoader.loadAsync('./models/run.fbx');
+  const { object: runFbx, animations: runClips } = await loadCharacterModel();
 
   runFbx.traverse((child) => {
     if (child.isMesh) {
@@ -1042,14 +1112,14 @@ async function init() {
 
   mixer = new THREE.AnimationMixer(character);
 
-  if (runFbx.animations.length > 0) {
-    actions.run = mixer.clipAction(runFbx.animations[0]);
+  if (runClips.length > 0) {
+    actions.run = mixer.clipAction(runClips[0]);
   }
 
   await Promise.all([
-    loadClip('twerk', './models/twerk.fbx'),
-    loadClip('jump', './models/jump.fbx', true),
-    loadClip('slide', './models/slide.fbx', true),
+    loadClip('twerk', 'twerk'),
+    loadClip('jump', 'jump', { once: true, clampUp: true }),
+    loadClip('slide', 'slide', { once: true, lockZ: true }),
   ]);
 
   // Start screen pose: dance if we have it, otherwise idle on the run pose
@@ -1218,13 +1288,20 @@ function jump() {
   if (sliding) endSlide();
   velY = JUMP_VELOCITY;
   playerY = 0.001;
-  if (actions.jump) switchAnimation('jump', 0.1);
+  if (actions.jump) {
+    switchAnimation('jump', 0.1);
+    actions.jump.time = JUMP_CLIP_START;
+    actions.jump.setEffectiveTimeScale(JUMP_CLIP_SPEED);
+  }
 }
 
 function slide() {
   if (state !== 'playing') return;
   if (playerY > 0.001) velY = Math.min(velY, FAST_FALL_VELOCITY);
-  if (!sliding && actions.slide) switchAnimation('slide', 0.1);
+  if (!sliding && actions.slide) {
+    switchAnimation('slide', 0.1);
+    actions.slide.setEffectiveTimeScale(SLIDE_CLIP_SPEED);
+  }
   sliding = true;
   slideTimer = SLIDE_DURATION;
 }
