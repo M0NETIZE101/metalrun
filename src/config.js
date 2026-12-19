@@ -1,0 +1,49 @@
+// Tuning values and storage keys. Change gameplay numbers here.
+export const GAME_TITLE = 'METAL RUN 69';
+
+// localStorage keys (kept from the original names so existing saves keep working)
+export const BEST_KEY = 'rawatRun.best';
+export const SOUND_KEY = 'rawatRun.sound';
+export const MAP_KEY = 'rawatRun.map';
+export const AVATAR_KEY = 'rawatRun.avatar';
+
+// Lanes
+export const LANES = [-2.2, 0, 2.2];
+export const LANE_LERP_SPEED = 14;
+
+// Speed ramps with score: BASE_SPEED -> MAX_SPEED
+export const BASE_SPEED = 9;
+export const MAX_SPEED = 24;
+export const SPEED_PER_POINT = 0.003;
+
+// Jump / slide tuning
+export const GRAVITY = -30;
+export const JUMP_VELOCITY = 10;          // peak ~1.67 units: clears low barriers (0.7), not tall blocks (1.8)
+export const FAST_FALL_VELOCITY = -18;    // pressing slide in mid-air drops you quickly
+export const SLIDE_DURATION = 0.75;
+export const STAND_HEIGHT = 2.0;
+export const SLIDE_HEIGHT = 0.8;
+
+// Lives, score, countdown, touch
+export const MAX_LIVES = 3;
+export const INVULN_TIME = 1.4;
+export const MILESTONE_STEP = 100;
+export const COUNT_STEP = 0.8; // seconds per number: 3, 2, 1, then GO
+export const SWIPE_MIN_PX = 30;
+
+// Animation clips
+// Jump: start the clip at take-off (skips the wind-up crouch); airborne part is ~0.63 s vs ~0.67 s in-game
+export const JUMP_CLIP_START = 0.7;
+export const JUMP_CLIP_SPEED = 0.95;
+// Slide: the 1.53 s clip is sped up to fit SLIDE_DURATION (drop, hold low, stand up)
+export const SLIDE_CLIP_SPEED = 2.0;
+
+// Scooter avatar (rider.glb + scooter.glb). Fitted visually, in rider-model units
+// (before the whole group is scaled to game size).
+export const RIDER_LIFT = 0.18;       // raises the rider so the feet sit on the scooter's floorboard
+export const SCOOTER_SCALE = 1.3;
+export const SCOOTER_FORWARD = 0.22;  // scooter shifted forward so the seat is under the rider's hips
+export const SCOOTER_HALF_HEIGHT = 0.4349604; // scooter mesh is centred; its wheels bottom out at -this
+export const RIDE_HEIGHT = 1.7;       // collision height of the seated rider
+export const RIDE_HIT_CENTER_Z = -0.27;
+export const RIDE_HIT_MARGIN = 0.6;

@@ -1,0 +1,67 @@
+// Shared runtime state. Modules import these objects instead of sharing module-level `let`s.
+import { BEST_KEY, SOUND_KEY, MAP_KEY, AVATAR_KEY, MAX_LIVES, MILESTONE_STEP } from './config.js';
+
+const read = (key) => {
+  try {
+    return localStorage.getItem(key);
+  } catch (err) {
+    return null; // storage unavailable
+  }
+};
+const write = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    /* storage unavailable - ignore */
+  }
+};
+
+// The current run
+export const game = {
+  state: 'start', // 'start' | 'countdown' | 'playing' | 'over'
+  score: 0,
+  best: parseInt(read(BEST_KEY), 10) || 0,
+  lives: MAX_LIVES,
+  nextMilestone: MILESTONE_STEP,
+  lastShownScore: -1,
+  gameOverAt: 0,
+  countdownT: 0,
+  speed: 0,         // 0 on the start / game-over screens
+  lane: 1,          // index into LANES
+  playerY: 0,       // height of the feet above the road
+  velY: 0,
+  sliding: false,
+  slideTimer: 0,
+  slideBlend: 0,    // 0..1, drives the squash when there is no slide clip
+  invuln: 0,
+  shakeT: 0,
+};
+
+// Player choices that are saved between visits
+export const settings = {
+  soundOn: read(SOUND_KEY) !== 'off',
+  map: read(MAP_KEY) === 'city' ? 'city' : 'neon',
+  avatar: read(AVATAR_KEY) === 'scooter' ? 'scooter' : 'foot',
+};
+
+export function saveBest(value) {
+  write(BEST_KEY, String(value));
+}
+
+// persist('soundOn' | 'map' | 'avatar') writes the current value of that setting
+export function persist(name) {
+  if (name === 'soundOn') write(SOUND_KEY, settings.soundOn ? 'on' : 'off');
+  else if (name === 'map') write(MAP_KEY, settings.map);
+  else if (name === 'avatar') write(AVATAR_KEY, settings.avatar);
+}
+
+// Tiny event bus. Lets world / player modules say "something changed" without importing the UI.
+//   'assets-changed' - a map, the runner or the scooter finished loading (or failed): refresh the menu
+const listeners = new Map();
+export function on(name, fn) {
+  if (!listeners.has(name)) listeners.set(name, []);
+  listeners.get(name).push(fn);
+}
+export function emit(name, ...args) {
+  for (const fn of listeners.get(name) || []) fn(...args);
+}
