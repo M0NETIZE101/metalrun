@@ -6,23 +6,33 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // 1. Scene, camera, and renderer
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x181a20);
-scene.fog = new THREE.Fog(0x181a20, 20, 62);
+scene.fog = new THREE.Fog(0x181a20, 30, 90); // near/far are re-set every frame in updateCamera()
 
-const camera = new THREE.PerspectiveCamera(
-  55,
-  window.innerWidth / window.innerHeight,
-  0.01,
-  5000
-);
+// near/far kept tight: a huge range (0.01 .. 5000) makes the road, stripes and curbs flicker on phones
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.3, 400);
 camera.position.set(0, 3.4, 6.8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.domElement.style.display = 'block';
+renderer.domElement.style.touchAction = 'none';
 document.body.appendChild(renderer.domElement);
 camera.lookAt(0, 1.4, -4);
-renderer.domElement.style.touchAction = 'none';
+
+// Resize: keeps aspect + renderer size in sync (also on rotation and mobile browser-bar changes).
+// The field of view itself is set per frame by the chase rig (see updateCamera).
+function onResize() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+}
+onResize();
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize, 200));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
 
 
 // 2. UI: main menu, HUD, map picker, countdown, game-over card
@@ -103,17 +113,19 @@ uiStyle.textContent = `
   @keyframes mr-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
   .mr-playlabel { font-size: clamp(26px, 7vw, 34px); }
 
-  .mr-btnrow { display: flex; gap: clamp(12px, 5vw, 30px); justify-content: center; align-items: flex-start; margin-top: 4px; }
+  .mr-btnrow { display: flex; gap: clamp(8px, 3vw, 26px); justify-content: center; align-items: flex-start; margin-top: 4px; }
   .mr-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .mr-lbl { font-size: 14px; }
+  .mr-lbl { font-size: 13px; }
   .mr-round, .mr-mini {
-    width: clamp(54px, 15vw, 68px); height: clamp(54px, 15vw, 68px); border-radius: 50%; display: grid; place-items: center;
+    width: clamp(46px, 13vw, 66px); height: clamp(46px, 13vw, 66px); border-radius: 50%; display: grid; place-items: center;
     border: 4px solid #ffe45c; background: radial-gradient(circle at 38% 28%, #ffc04d, #f0720f 60%, #b84400);
     box-shadow: 0 5px 0 #8a3500, 0 9px 14px rgba(0,0,0,.4); transition: transform .1s, box-shadow .1s;
   }
   .mr-round:hover, .mr-mini:hover { filter: brightness(1.1); }
   .mr-round:active, .mr-mini:active { transform: translateY(4px); box-shadow: 0 1px 0 #8a3500, 0 4px 8px rgba(0,0,0,.4); }
   .mr-static { cursor: default; }
+  .mr-round.mr-on { border-color: #fff; background: radial-gradient(circle at 38% 28%, #8af5a6, #22b45a 60%, #0d6c33); box-shadow: 0 5px 0 #0a4a22, 0 0 0 3px #ffd21f, 0 9px 14px rgba(0,0,0,.4); }
+  .mr-round:disabled { filter: grayscale(.6); opacity: .75; pointer-events: none; }
   .mr-round svg, .mr-mini svg {
     width: 52%; height: 52%; fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;
     filter: drop-shadow(0 2px 0 rgba(90,30,0,.6));
@@ -213,6 +225,7 @@ const ICON = {
   volOn: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
   volOff: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
   voice: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+  scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M8.5 17.5h7M15.5 17.5l-1.7-9H17M10 17.5l-2-5H5M12.5 8.5H10"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>',
 };
 
@@ -235,6 +248,7 @@ menuEl.innerHTML = `
     <div class="mr-outline mr-playlabel" id="mr-playlabel">START</div>
     <div class="mr-btnrow">
       <div class="mr-item"><button type="button" class="mr-round" id="mr-mapbtn" aria-label="Choose map">${ICON.map}</button><span class="mr-outline mr-lbl">MAP</span></div>
+      <div class="mr-item"><button type="button" class="mr-round" id="mr-ridebtn" aria-label="Ride a scooter">${ICON.scooter}</button><span class="mr-outline mr-lbl" id="mr-ridelbl">RIDE</span></div>
       <div class="mr-item"><button type="button" class="mr-round" id="mr-soundbtn" aria-label="Toggle sound"></button><span class="mr-outline mr-lbl">SOUND</span></div>
       <div class="mr-item"><button type="button" class="mr-round" id="mr-voicebtn" aria-label="Play character voice">${ICON.voice}</button><span class="mr-outline mr-lbl">VOICE</span></div>
       <div class="mr-item"><div class="mr-round mr-static">${ICON.trophy}</div><span class="mr-outline mr-lbl" id="mr-bestlbl">BEST 0</span></div>
@@ -298,6 +312,8 @@ const $ = (id) => document.getElementById(id);
 const playBtn = $('mr-play');
 const playLabel = $('mr-playlabel');
 const mapBtn = $('mr-mapbtn');
+const rideBtn = $('mr-ridebtn');
+const rideLbl = $('mr-ridelbl');
 const soundBtn = $('mr-soundbtn');
 const voiceBtn = $('mr-voicebtn');
 const bestLbl = $('mr-bestlbl');
@@ -366,6 +382,7 @@ press(playBtn, () => startGame());
 press(againBtn, () => startGame());
 press(toMenuBtn, () => showStartScreen());
 press(mapBtn, () => openMaps());
+press(rideBtn, () => selectAvatar(currentAvatar === 'scooter' ? 'foot' : 'scooter'));
 press($('mr-mapclose'), () => closeMaps());
 press(soundBtn, () => setSound(!soundOn));
 press(hudSoundBtn, () => setSound(!soundOn));
@@ -460,7 +477,7 @@ scene.add(trackGroup);
 
 const groundGeo = new THREE.PlaneGeometry(44, 110);
 const groundMat = new THREE.MeshStandardMaterial({
-  color: 0x1e222b,
+  color: 0x12151c, // darker than the road so the road edges read clearly
   roughness: 0.95,
   metalness: 0.05,
 });
@@ -471,9 +488,12 @@ trackGroup.add(ground);
 
 const roadGeo = new THREE.PlaneGeometry(8.6, 110);
 const roadMat = new THREE.MeshStandardMaterial({
-  color: 0x262b38,
+  color: 0x353d52,
   roughness: 0.85,
   metalness: 0.05,
+  polygonOffset: true, // stops the road / stripes z-fighting on phones with 16-bit depth buffers
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -1,
 });
 const road = new THREE.Mesh(roadGeo, roadMat);
 road.rotation.x = -Math.PI / 2;
@@ -483,7 +503,12 @@ trackGroup.add(road);
 const stripeGeo = new THREE.BoxGeometry(0.08, 0.02, 2.2);
 const stripeMat = new THREE.MeshStandardMaterial({
   color: 0x60a5fa,
+  emissive: 0x2563eb,
+  emissiveIntensity: 0.6,
   roughness: 0.5,
+  polygonOffset: true,
+  polygonOffsetFactor: -3,
+  polygonOffsetUnits: -3,
 });
 const laneDividerX = [-1.1, 1.1];
 const stripes = [];
@@ -496,6 +521,30 @@ laneDividerX.forEach((xPos) => {
     stripes.push(stripe);
   }
 });
+
+// High-contrast road edges: glowing curb bars + rail posts (left cyan, right magenta)
+const ROAD_HALF = 4.3;
+const RAIL_X = ROAD_HALF + 0.15;
+const RAIL_POST_STEP = 6;
+const RAIL_POST_COUNT = 15;
+const RAIL_PERIOD = RAIL_POST_STEP * RAIL_POST_COUNT;
+const railColors = { '-1': 0x22d3ee, '1': 0xf472b6 };
+const curbGeo = new THREE.BoxGeometry(0.3, 0.28, 110);
+const postGeo = new THREE.BoxGeometry(0.16, 0.75, 0.16);
+const railPosts = [];
+for (const side of [-1, 1]) {
+  const color = railColors[side];
+  const glow = new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: color, emissiveIntensity: 1.4, roughness: 0.4 });
+  const curb = new THREE.Mesh(curbGeo, glow);
+  curb.position.set(side * RAIL_X, 0.14, -35);
+  trackGroup.add(curb);
+  for (let i = 0; i < RAIL_POST_COUNT; i++) {
+    const post = new THREE.Mesh(postGeo, glow);
+    post.position.set(side * RAIL_X, 0.5, 8 - i * RAIL_POST_STEP);
+    trackGroup.add(post);
+    railPosts.push(post);
+  }
+}
 
 const markerGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.02, 16);
 const markerMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8 });
@@ -511,20 +560,20 @@ scene.add(buildingsGroup);
 
 const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
 const buildingMaterials = [
-  new THREE.MeshStandardMaterial({ color: 0x2f3749, roughness: 0.8, metalness: 0.15 }),
-  new THREE.MeshStandardMaterial({ color: 0x384152, roughness: 0.75, metalness: 0.2 }),
-  new THREE.MeshStandardMaterial({ color: 0x27303f, roughness: 0.85, metalness: 0.1 }),
-  new THREE.MeshStandardMaterial({ color: 0x3b485e, roughness: 0.7, metalness: 0.25 }),
+  new THREE.MeshStandardMaterial({ color: 0x44506a, roughness: 0.8, metalness: 0.15 }),
+  new THREE.MeshStandardMaterial({ color: 0x4f5c78, roughness: 0.75, metalness: 0.2 }),
+  new THREE.MeshStandardMaterial({ color: 0x3a4660, roughness: 0.85, metalness: 0.1 }),
+  new THREE.MeshStandardMaterial({ color: 0x566683, roughness: 0.7, metalness: 0.25 }),
 ];
 const windowStripMat = new THREE.MeshStandardMaterial({
   color: 0xfde68a,
   emissive: 0xf59e0b,
-  emissiveIntensity: 0.45,
+  emissiveIntensity: 0.9,
   roughness: 0.3,
 });
 
 const buildings = [];
-const BUILDING_SPAWN_Z = -62;
+const BUILDING_SPAWN_Z = -86;
 const BUILDING_DESPAWN_Z = 14;
 const BUILDING_STEP_Z = 8.5;
 
@@ -593,7 +642,7 @@ function randomizeBuilding(bldg, side, zPos) {
 }
 
 for (const side of [-1, 1]) {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 11; i++) {
     createBuilding(side, 6 - i * BUILDING_STEP_Z);
   }
 }
@@ -691,7 +740,7 @@ function loadMap(path, isColor = false) {
 // are recycled along Z, exactly like the procedural map, so it runs forever.
 const CITY_DIR = './models/CartoonCity/';
 const CITY_ROAD_HALF = 4.4;      // 4 x 2.2 units: lane lines land on x = +-1.1 (and +-3.3)
-const CITY_CURB_H = 0.12;
+const CITY_CURB_H = 0.2;
 const CITY_FACADE_X = 7.4;       // where building fronts stand
 const CITY_TREE_X = 5.6;
 const CITY_STRIP_LEN = 150;
@@ -793,13 +842,22 @@ async function buildCity() {
   });
   setupScrollTexture(walkMap, walkW / CITY_SIDEWALK_TILE, CITY_SIDEWALK_TILE, false);
   setupScrollTexture(walkNormal, walkW / CITY_SIDEWALK_TILE, CITY_SIDEWALK_TILE, false);
-  const curbMat = new THREE.MeshStandardMaterial({ color: 0x9aa0aa, roughness: 0.9, side: THREE.DoubleSide });
+  // yellow curb face + painted top edge: stays readable against grey asphalt and pale sidewalks
+  const curbMat = new THREE.MeshStandardMaterial({ color: 0xffd21f, emissive: 0x6b4a00, emissiveIntensity: 0.5, roughness: 0.6, side: THREE.DoubleSide });
+  const curbTopMat = new THREE.MeshStandardMaterial({
+    color: 0xffe45c, emissive: 0x6b4a00, emissiveIntensity: 0.5, roughness: 0.6,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  });
   for (const side of [-1, 1]) {
     addCityStrip(walkW, side * (CITY_ROAD_HALF + walkW / 2), CITY_CURB_H, walkMat);
     const curb = new THREE.Mesh(new THREE.PlaneGeometry(CITY_STRIP_LEN, CITY_CURB_H), curbMat);
     curb.rotation.y = Math.PI / 2;
     curb.position.set(side * CITY_ROAD_HALF, CITY_CURB_H / 2, 12 - CITY_STRIP_LEN / 2);
     cityGroup.add(curb);
+    const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.3, CITY_STRIP_LEN), curbTopMat);
+    edge.rotation.x = -Math.PI / 2;
+    edge.position.set(side * (CITY_ROAD_HALF + 0.15), CITY_CURB_H + 0.01, 12 - CITY_STRIP_LEN / 2);
+    cityGroup.add(edge);
   }
 
   for (const side of [-1, 1]) {
@@ -865,6 +923,7 @@ function scrollCity(dt) {
 }
 
 // Map selection / visuals
+const fogBase = { near: 30, far: 90 }; // fog distances measured from the *default* chase camera
 const MAP_KEY = 'rawatRun.map';
 let currentMap = 'neon';
 try {
@@ -899,8 +958,8 @@ function applyMapVisuals() {
   const sky = city ? 0xa9d6f5 : 0x181a20;
   scene.background.set(sky);
   scene.fog.color.set(sky);
-  scene.fog.near = city ? 32 : 20;
-  scene.fog.far = city ? 88 : 62;
+  fogBase.near = 30;
+  fogBase.far = city ? 92 : 90;
   hemiLight.intensity = city ? 2.2 : 2.0;
   dirLight.intensity = city ? 2.2 : 2.5;
   scene.environment = city ? getCityEnvironment() : null;
@@ -937,7 +996,8 @@ function refreshMapUI() {
 }
 
 function startReady() {
-  return assetsReady && (currentMap !== 'city' || cityState === 'ready');
+  const avatarOk = currentAvatar !== 'scooter' || (avatars.scooter && character === avatars.scooter.root);
+  return assetsReady && avatarOk && (currentMap !== 'city' || cityState === 'ready');
 }
 
 function refreshStartButton() {
@@ -950,11 +1010,25 @@ function refreshStartButton() {
 // 8. Character, animation mixer
 let character = null;
 let mixer = null;
-const actions = {};
+let actions = {};
 let activeAction = null;
 let baseY = 0;       // character.position.y that puts the feet on the ground
 let baseScaleY = 1;  // normalized scale.y (used for the slide squash)
 let assetsReady = false;
+let characterMaterial = null; // PBR material shared by the runner and the scooter rider
+
+// Avatars: 'foot' = run.glb + clips, 'scooter' = rider.glb seated on scooter.glb (loaded on first use)
+const AVATAR_KEY = 'rawatRun.avatar';
+let currentAvatar = 'foot';
+try {
+  if (localStorage.getItem(AVATAR_KEY) === 'scooter') currentAvatar = 'scooter';
+} catch (err) {
+  /* storage unavailable */
+}
+const avatars = {}; // name -> { root, mixer, actions, activeAction, baseY, baseScaleY }
+let activeAvatarName = 'foot';
+let scooterState = 'idle'; // idle | loading | ready | error
+let riding = false;
 
 const fbxLoader = new FBXLoader();
 
@@ -1063,6 +1137,133 @@ const JUMP_CLIP_SPEED = 0.95;
 // Slide: the 1.53 s clip is sped up to fit SLIDE_DURATION (drop, hold low, stand up)
 const SLIDE_CLIP_SPEED = 2.0;
 
+// ---------- Scooter avatar (models/rider.glb + models/scooter.glb) ----------
+// rider.glb = the same character with the seated "ride" pose (hands on the handlebars);
+// scooter.glb = Vespa-style scooter whose front points to +X. Numbers below were fitted visually
+// (rider-model units, before the whole group is scaled to game size).
+const RIDER_LIFT = 0.18;       // raises the rider so the feet sit on the scooter's floorboard
+const SCOOTER_SCALE = 1.3;
+const SCOOTER_FORWARD = 0.22;  // scooter shifted forward so the seat is under the rider's hips
+const SCOOTER_HALF_HEIGHT = 0.4349604; // scooter mesh is centred; its wheels bottom out at -this
+const RIDE_HEIGHT = 1.7;       // collision height of the seated rider
+const RIDE_HIT_CENTER_Z = -0.27;
+const RIDE_HIT_MARGIN = 0.6;
+
+async function loadScooterAvatar() {
+  if (scooterState === 'loading' || scooterState === 'ready') return;
+  scooterState = 'loading';
+  refreshAvatarUI();
+  refreshStartButton();
+  try {
+    const loader = new GLTFLoader();
+    const [riderGltf, scooterGltf] = await Promise.all([
+      loader.loadAsync('./models/rider.glb'),
+      loader.loadAsync('./models/scooter.glb'),
+    ]);
+
+    const rider = riderGltf.scene;
+    rider.traverse((c) => {
+      if (c.isMesh) {
+        if (characterMaterial) c.material = characterMaterial;
+        c.frustumCulled = false; // the seated pose leaves the bind-pose bounds
+      }
+    });
+    rider.updateMatrixWorld(true);
+    const height = new THREE.Box3().setFromObject(rider).getSize(new THREE.Vector3()).y;
+    const gameScale = height > 0 ? 2.0 / height : 1.24; // same apparent size as the runner
+    rider.position.y = RIDER_LIFT;
+
+    const scooter = scooterGltf.scene;
+    const env = getCityEnvironment();
+    scooter.traverse((c) => {
+      if (c.isMesh && c.material) {
+        if (env) {
+          c.material.envMap = env;
+          c.material.envMapIntensity = 0.9;
+        }
+        c.material.needsUpdate = true;
+      }
+    });
+    scooter.rotation.y = -Math.PI / 2; // the scooter's front is +X, the rider faces +Z
+    scooter.scale.setScalar(SCOOTER_SCALE);
+    scooter.position.set(0, SCOOTER_HALF_HEIGHT * SCOOTER_SCALE, SCOOTER_FORWARD);
+
+    const inner = new THREE.Group();
+    inner.add(rider, scooter);
+    inner.scale.setScalar(gameScale);
+    const root = new THREE.Group(); // origin on the road, so squash / jump logic works unchanged
+    root.add(inner);
+
+    const rideMixer = new THREE.AnimationMixer(rider);
+    const clip = riderGltf.animations[0];
+    if (!clip) throw new Error('rider.glb has no animation');
+    const ride = rideMixer.clipAction(clip);
+    avatars.scooter = {
+      root,
+      mixer: rideMixer,
+      actions: { run: ride, ride }, // one seated pose for the menu, the countdown and the run
+      activeAction: null,
+      baseY: 0,
+      baseScaleY: 1,
+    };
+    scooterState = 'ready';
+    if (currentAvatar === 'scooter') activateAvatar('scooter');
+  } catch (err) {
+    console.error('Scooter ride mode failed to load:', err);
+    scooterState = 'error';
+    currentAvatar = 'foot';
+    activateAvatar('foot');
+  }
+  refreshAvatarUI();
+  refreshStartButton();
+}
+
+function activateAvatar(name) {
+  const next = avatars[name];
+  if (!next || (character === next.root && activeAvatarName === name)) return;
+  const prev = avatars[activeAvatarName];
+  if (prev) {
+    prev.activeAction = activeAction;
+    scene.remove(prev.root);
+  }
+  character = next.root;
+  mixer = next.mixer;
+  actions = next.actions;
+  activeAction = next.activeAction;
+  baseY = next.baseY;
+  baseScaleY = next.baseScaleY;
+  activeAvatarName = name;
+  riding = name === 'scooter';
+
+  character.visible = true;
+  character.position.x = LANES[currentLane];
+  character.rotation.set(0, state === 'start' ? 0 : Math.PI, 0);
+  scene.add(character);
+  switchAnimation(actions.twerk ? 'twerk' : 'run', 0);
+}
+
+function selectAvatar(name) {
+  if (state !== 'start') return;
+  if (name === 'scooter' && scooterState === 'loading') return;
+  currentAvatar = name;
+  try {
+    localStorage.setItem(AVATAR_KEY, name);
+  } catch (err) {
+    /* ignore */
+  }
+  if (name === 'scooter' && !avatars.scooter) loadScooterAvatar();
+  else activateAvatar(name);
+  refreshAvatarUI();
+  refreshStartButton();
+}
+
+function refreshAvatarUI() {
+  const on = currentAvatar === 'scooter';
+  rideBtn.classList.toggle('mr-on', on);
+  rideBtn.disabled = scooterState === 'loading';
+  rideLbl.textContent = scooterState === 'loading' ? '…' : 'RIDE';
+}
+
 async function init() {
   const [diffuseMap, normalMap, roughnessMap, metallicMap] = await Promise.all([
     loadMap('./models/texture_diffuse.png', true),
@@ -1071,7 +1272,7 @@ async function init() {
     loadMap('./models/texture_metallic.png', false),
   ]);
 
-  const material = new THREE.MeshStandardMaterial({
+  const material = characterMaterial = new THREE.MeshStandardMaterial({
     map: diffuseMap || null,
     normalMap: normalMap || null,
     roughnessMap: roughnessMap || null,
@@ -1122,11 +1323,15 @@ async function init() {
     loadClip('slide', 'slide', { once: true, lockZ: true }),
   ]);
 
+  avatars.foot = { root: character, mixer, actions, activeAction: null, baseY, baseScaleY };
+  activeAvatarName = 'foot';
+
   // Start screen pose: dance if we have it, otherwise idle on the run pose
   switchAnimation(actions.twerk ? 'twerk' : 'run', 0);
   assetsReady = true;
   character.rotation.y = 0; // faces the camera on the menu
   showStartScreen();
+  if (currentAvatar === 'scooter') loadScooterAvatar();
 }
 
 // 9. Game state
@@ -1388,7 +1593,7 @@ function updatePlaying(dt) {
   }
 
   // Run animation speeds up with the game
-  if (actions.run && activeAction === actions.run) {
+  if (!riding && actions.run && activeAction === actions.run) {
     activeAction.setEffectiveTimeScale(Math.min(1.6, speed / BASE_SPEED));
   }
 
@@ -1417,20 +1622,68 @@ function updateCharacterTransform(dt) {
   character.scale.y = sy;
   character.position.y = playerY + baseY * (sy / baseScaleY);
 
+  // Scooter: bank into lane changes, nose up / down while airborne
+  if (riding) {
+    const roll = state === 'playing' ? THREE.MathUtils.clamp((targetX - character.position.x) * 0.1, -0.3, 0.3) : 0;
+    const pitch = state === 'playing' ? THREE.MathUtils.clamp(velY * 0.022, -0.3, 0.3) : 0;
+    character.rotation.z += (roll - character.rotation.z) * (1 - Math.exp(-10 * dt));
+    character.rotation.x += (pitch - character.rotation.x) * (1 - Math.exp(-12 * dt));
+  } else {
+    character.rotation.z = 0;
+    character.rotation.x = 0;
+  }
+
   // Faces the camera on the menu, turns to face the road once the run starts
   const yawTarget = state === 'start' ? 0 : Math.PI;
   character.rotation.y += (yawTarget - character.rotation.y) * (1 - Math.exp(-6 * dt));
 }
 
-// Menu = close-up "hero" camera that sways around the dancing character;
-// it eases back to the chase camera when the run starts.
-const GAME_CAM_POS = new THREE.Vector3(0, 3.4, 6.8);
-const GAME_CAM_LOOK = new THREE.Vector3(0, 1.4, -4);
+// ---------- Camera rig ----------
+// Menu = close-up "hero" camera that sways around the character; when the run starts it eases into the
+// chase camera. The chase camera adapts to the screen shape: on tall (portrait) screens it widens the
+// field of view, pulls back and rises so all 3 lanes, both curbs and the whole runner stay in frame.
+const CAM_TARGET_Y = 1.0;           // point on the runner the chase camera is anchored to
+const CAM_BASE_DIST = 7.21;         // landscape distance (identical to the original fixed camera)
+const CAM_BASE_ELEV = 0.333;        // landscape camera height ratio
+const CAM_ELEV_PORTRAIT = 0.12;     // extra height on portrait screens
+const CAM_FOV = 55;                 // landscape vertical FOV
+const CAM_FOV_PORTRAIT = 76;        // vertical FOV on the tallest phones
+const CAM_PORTRAIT_START = 0.8;     // aspect (w/h) where portrait adaptation begins ...
+const CAM_PORTRAIT_FULL = 0.45;     // ... and where it is fully applied
+const CAM_VIEW_HALF_WIDTH = 4.9;    // world half-width that must fit at the runner's depth (curbs are at 4.45)
+const CAM_MAX_DIST = 18;
+const CAM_FOLLOW_X = 0.25;          // camera follows this fraction of the runner's x (damped, not 1:1)
+const LOOK_FOLLOW_X = 0.35;         // ...and looks this fraction toward the runner
+const CAM_FOLLOW_SMOOTH = 5;        // higher = snappier follow
+const CAM_LOOK_Y = 1.4;
+const CAM_LOOK_Z = -4;
+const CAM_LOOK_Z_PORTRAIT = -7;     // look further ahead on portrait: the runner sits lower, more road is visible
+const FOG_PULL_FACTOR = 0.6;        // how much the fog start/end move out with the camera pull-back
+const HERO_FOV = 55;
 const HERO_LOOK = new THREE.Vector3(0, 1.15, 0);
+
 const camPos = new THREE.Vector3();
 const camLook = new THREE.Vector3();
+const heroPos = new THREE.Vector3();
+const chasePos = new THREE.Vector3();
+const chaseLook = new THREE.Vector3();
 let camBlend = 0; // 0 = hero (menu), 1 = chase (game)
 let camClock = 0;
+let camFollowX = 0;
+let camLookX = 0;
+
+// Distance / FOV / height for the current screen shape (the same for every lane, so there is no zoom "pumping")
+function chaseRig(aspect) {
+  const k = THREE.MathUtils.clamp((CAM_PORTRAIT_START - aspect) / (CAM_PORTRAIT_START - CAM_PORTRAIT_FULL), 0, 1);
+  const fov = THREE.MathUtils.lerp(CAM_FOV, CAM_FOV_PORTRAIT, k);
+  const halfTan = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * aspect; // horizontal half-extent per unit distance
+  const worstLane = Math.abs(LANES[LANES.length - 1]);
+  const need = (CAM_VIEW_HALF_WIDTH + CAM_FOLLOW_X * worstLane) / halfTan;
+  const dist = THREE.MathUtils.clamp(Math.max(CAM_BASE_DIST, need), CAM_BASE_DIST, CAM_MAX_DIST);
+  const elev = CAM_BASE_ELEV + CAM_ELEV_PORTRAIT * k;
+  const lookZ = CAM_LOOK_Z + CAM_LOOK_Z_PORTRAIT * k;
+  return { fov, dist, elev, lookZ };
+}
 
 function updateCamera(dt) {
   const target = state === 'start' ? 0 : 1;
@@ -1439,9 +1692,22 @@ function updateCamera(dt) {
   camClock += dt;
   const e = camBlend * camBlend * (3 - 2 * camBlend);
 
-  const dist = 5.4 + Math.max(0, 1 - camera.aspect) * 1.4; // pull back on portrait phones
-  camPos.set(Math.sin(camClock * 0.6) * 0.9, 1.45, dist).lerp(GAME_CAM_POS, e);
-  camLook.copy(HERO_LOOK).lerp(GAME_CAM_LOOK, e);
+  // damped lateral follow: lane changes shift the view gently instead of whipping it sideways
+  const runnerX = character && state !== 'start' ? character.position.x : 0;
+  const follow = 1 - Math.exp(-CAM_FOLLOW_SMOOTH * dt);
+  camFollowX += (runnerX * CAM_FOLLOW_X - camFollowX) * follow;
+  camLookX += (runnerX * LOOK_FOLLOW_X - camLookX) * follow;
+
+  const rig = chaseRig(camera.aspect);
+  chasePos.set(camFollowX, CAM_TARGET_Y + rig.dist * rig.elev, rig.dist * Math.sqrt(1 - rig.elev * rig.elev));
+  chaseLook.set(camLookX, CAM_LOOK_Y, rig.lookZ);
+
+  const heroDist = 5.4 + Math.max(0, 1 - camera.aspect) * 1.4; // close-up, pulled back a bit on portrait phones
+  heroPos.set(Math.sin(camClock * 0.6) * 0.9, 1.45, heroDist);
+
+  camPos.copy(heroPos).lerp(chasePos, e);
+  camLook.copy(HERO_LOOK).lerp(chaseLook, e);
+  const fov = THREE.MathUtils.lerp(HERO_FOV, rig.fov, e);
 
   if (shakeT > 0) {
     shakeT -= dt;
@@ -1451,6 +1717,15 @@ function updateCamera(dt) {
   }
   camera.position.copy(camPos);
   camera.lookAt(camLook);
+  if (Math.abs(camera.fov - fov) > 0.01) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+
+  // keep the fog behind obstacles and side walls, however far the camera has pulled back
+  const pull = (rig.dist - CAM_BASE_DIST) * e;
+  scene.fog.near = fogBase.near + pull * FOG_PULL_FACTOR;
+  scene.fog.far = fogBase.far + pull * FOG_PULL_FACTOR;
 }
 
 function scrollWorld(dt) {
@@ -1461,6 +1736,11 @@ function scrollWorld(dt) {
 }
 
 function scrollProceduralScenery(dt) {
+  for (let i = 0; i < railPosts.length; i++) {
+    railPosts[i].position.z += speed * dt;
+    if (railPosts[i].position.z > 9) railPosts[i].position.z -= RAIL_PERIOD;
+  }
+
   for (let i = 0; i < stripes.length; i++) {
     stripes[i].position.z += speed * dt;
     if (stripes[i].position.z > 9) {
@@ -1506,16 +1786,18 @@ function checkCollisions() {
   if (!character || invuln > 0) return;
 
   const pMin = playerY;
-  const pMax = playerY + (sliding ? SLIDE_HEIGHT : STAND_HEIGHT);
+  const pMax = playerY + (sliding ? SLIDE_HEIGHT : riding ? RIDE_HEIGHT : STAND_HEIGHT);
+  const hitZ = character.position.z + (riding ? RIDE_HIT_CENTER_Z : 0);
+  const zMargin = riding ? RIDE_HIT_MARGIN : 0.3;
 
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];
     const u = obs.userData;
     const dx = Math.abs(character.position.x - obs.position.x);
-    const dz = Math.abs(character.position.z - obs.position.z);
+    const dz = Math.abs(hitZ - obs.position.z);
 
     // 0.1 vertical forgiveness so near-misses feel fair
-    if (dx < 0.8 && dz < u.halfDepth + 0.3 && pMin < u.yMax - 0.1 && pMax > u.yMin + 0.1) {
+    if (dx < 0.8 && dz < u.halfDepth + zMargin && pMin < u.yMax - 0.1 && pMax > u.yMin + 0.1) {
       onHit();
       return;
     }
@@ -1543,6 +1825,7 @@ function animate(timestamp) {
 }
 
 renderSoundIcons();
+refreshAvatarUI();
 setUiForState();
 updateHud();
 applyMapVisuals();
@@ -1550,8 +1833,4 @@ if (currentMap === 'city') loadCity();
 init();
 requestAnimationFrame(animate);
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+
