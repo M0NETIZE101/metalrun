@@ -1,5 +1,5 @@
 // Shared runtime state. Modules import these objects instead of sharing module-level `let`s.
-import { BEST_KEY, SOUND_KEY, MAP_KEY, AVATAR_KEY, MAX_LIVES, MILESTONE_STEP } from './config.js';
+import { BEST_KEY, SOUND_KEY, MAP_KEY, MAX_LIVES, MILESTONE_STEP } from './config.js';
 
 const read = (key) => {
   try {
@@ -35,24 +35,23 @@ export const game = {
   slideBlend: 0,    // 0..1, drives the squash when there is no slide clip
   invuln: 0,
   shakeT: 0,
+  pickupTimer: 0,   // seconds until the next scooter power-up may appear
 };
 
 // Player choices that are saved between visits
 export const settings = {
   soundOn: read(SOUND_KEY) !== 'off',
   map: read(MAP_KEY) === 'city' ? 'city' : 'neon',
-  avatar: read(AVATAR_KEY) === 'scooter' ? 'scooter' : 'foot',
 };
 
 export function saveBest(value) {
   write(BEST_KEY, String(value));
 }
 
-// persist('soundOn' | 'map' | 'avatar') writes the current value of that setting
+// persist('soundOn' | 'map') writes the current value of that setting
 export function persist(name) {
   if (name === 'soundOn') write(SOUND_KEY, settings.soundOn ? 'on' : 'off');
   else if (name === 'map') write(MAP_KEY, settings.map);
-  else if (name === 'avatar') write(AVATAR_KEY, settings.avatar);
 }
 
 // Tiny event bus. Lets world / player modules say "something changed" without importing the UI.

@@ -1,8 +1,8 @@
 // Map selection: which world is visible, sky / fog / lights, and loading the Cartoon City on demand.
-import { scene, hemiLight, dirLight } from '../scene.js';
+import { scene, hemiLight, dirLight, quality } from '../scene.js';
 import { game, settings, persist, emit } from '../state.js';
 import { trackGroup, buildingsGroup } from './neonTrack.js';
-import { cityGroup, cityInfo, buildCity, getCityEnvironment } from './city.js';
+import { cityGroup, cityInfo, buildCity, getCityEnvironment, CITY_FILES } from './city.js';
 
 // Fog distances measured from the *default* chase camera. cameraRig.js pushes them out as the camera pulls back.
 export const fogBase = { near: 30, far: 90 };
@@ -32,8 +32,9 @@ export function applyMapVisuals() {
   const sky = city ? 0xa9d6f5 : 0x181a20;
   scene.background.set(sky);
   scene.fog.color.set(sky);
-  fogBase.near = 30;
-  fogBase.far = city ? 92 : 90;
+  // shorter view distance at lower render-quality levels = fewer buildings to draw
+  fogBase.near = 30 * quality.fogScale;
+  fogBase.far = (city ? 82 : 90) * quality.fogScale;
   hemiLight.intensity = city ? 2.2 : 2.0;
   dirLight.intensity = city ? 2.2 : 2.5;
   scene.environment = city ? getCityEnvironment() : null;
@@ -48,4 +49,16 @@ export function selectMap(key) {
   persist('map');
   if (key === 'city' && cityInfo.state !== 'ready') loadCity();
   applyMapVisuals();
+}
+
+// Warms the browser cache with the city files (low priority) once the player opens the map picker, so choosing the
+// city afterwards is quick even on a slow connection. Skipped when the browser asks to save data.
+let prefetched = false;
+export function prefetchCity() {
+  if (prefetched || cityInfo.state !== 'idle') return;
+  prefetched = true;
+  if (navigator.connection && navigator.connection.saveData) return;
+  for (const url of CITY_FILES) {
+    fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
+  }
 }

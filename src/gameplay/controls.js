@@ -1,12 +1,11 @@
 // Player actions (move / jump / slide) and the keyboard + touch-swipe input that triggers them.
 import { game } from '../state.js';
 import {
-  LANES, JUMP_VELOCITY, FAST_FALL_VELOCITY, SLIDE_DURATION, SWIPE_MIN_PX,
-  JUMP_CLIP_START, JUMP_CLIP_SPEED, SLIDE_CLIP_SPEED,
+  LANES, JUMP_VELOCITY, FAST_FALL_VELOCITY, SLIDE_DURATION, SWIPE_MIN_PX, SLIDE_CLIP_SPEED,
 } from '../config.js';
 import { isMapsOpen, closeMaps } from '../ui.js';
 import { playRandomCharacterAudio } from '../audio.js';
-import { rig, switchAnimation } from '../player/rig.js';
+import { rig, switchAnimation, launchJump } from '../player/rig.js';
 import { startGame } from './flow.js';
 
 // Player actions (only while playing)
@@ -23,13 +22,7 @@ export function endSlide() {
 export function jump() {
   if (game.state !== 'playing' || game.playerY > 0.001) return;
   if (game.sliding) endSlide();
-  game.velY = JUMP_VELOCITY;
-  game.playerY = 0.001;
-  if (rig.actions.jump) {
-    switchAnimation('jump', 0.1);
-    rig.actions.jump.time = JUMP_CLIP_START;
-    rig.actions.jump.setEffectiveTimeScale(JUMP_CLIP_SPEED);
-  }
+  launchJump(JUMP_VELOCITY);
 }
 
 export function slide() {

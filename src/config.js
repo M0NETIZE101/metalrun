@@ -5,7 +5,6 @@ export const GAME_TITLE = 'METAL RUN 69';
 export const BEST_KEY = 'rawatRun.best';
 export const SOUND_KEY = 'rawatRun.sound';
 export const MAP_KEY = 'rawatRun.map';
-export const AVATAR_KEY = 'rawatRun.avatar';
 
 // Lanes
 export const LANES = [-2.2, 0, 2.2];
@@ -47,3 +46,13 @@ export const SCOOTER_HALF_HEIGHT = 0.4349604; // scooter mesh is centred; its wh
 export const RIDE_HEIGHT = 1.7;       // collision height of the seated rider
 export const RIDE_HIT_CENTER_Z = -0.27;
 export const RIDE_HIT_MARGIN = 0.6;
+
+// Scooter power-up and traffic
+export const TRAFFIC_CAR_WIDTH = 1.75;          // every vehicle is scaled to this width (a lane is 2.2 wide)
+export const SWAP_OBSTACLES_BEYOND_Z = -28;     // when the obstacle style changes, only obstacles farther than this swap at once
+export const PICKUP_FIRST_DELAY = [9, 12];      // seconds into a run before the first scooter appears
+export const PICKUP_INTERVAL = [14, 22];        // seconds between scooters (if one was missed)
+export const PICKUP_AFTER_CRASH = [12, 18];     // seconds before the next scooter once one has blown up
+export const PICKUP_SPAWN_Z = -62;
+export const PICKUP_SCORE = 50;                 // bonus for grabbing a scooter
+export const SCOOTER_CRASH_HOP = 9;             // upward launch of the runner when the scooter blows up

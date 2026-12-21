@@ -1,14 +1,16 @@
-// Scooter ride mode: models/rider.glb (seated pose) on models/scooter.glb. Loaded on first use.
+// Scooter power-up assets: models/rider.glb (seated pose) on models/scooter.glb. Loaded in the background after the
+// menu appears; once ready the scooter power-up can spawn and the runner can mount it (see gameplay/ride.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { scene } from '../scene.js';
-import { game, settings, persist, emit } from '../state.js';
+import { scene, warmUp } from '../scene.js';
+import { game, emit } from '../state.js';
 import { LANES, RIDER_LIFT, SCOOTER_SCALE, SCOOTER_FORWARD, SCOOTER_HALF_HEIGHT } from '../config.js';
 import { getCityEnvironment } from '../world/city.js';
+import { setPickupModel } from '../world/pickup.js';
 import { rig, switchAnimation } from './rig.js';
 
 export async function loadScooterAvatar() {
-  if (rig.scooterState === 'loading' || rig.scooterState === 'ready') return;
+  if (rig.scooterState === 'loading' || rig.scooterState === 'ready' || rig.scooterState === 'error') return;
   rig.scooterState = 'loading';
   emit('assets-changed');
   try {
@@ -41,6 +43,14 @@ export async function loadScooterAvatar() {
         c.material.needsUpdate = true;
       }
     });
+    // the power-up shown on the road: a copy of the scooter (made before the rider's fitting transforms below)
+    const pickupScooter = scooter.clone(true);
+    pickupScooter.scale.setScalar(SCOOTER_SCALE * gameScale);
+    pickupScooter.position.y = SCOOTER_HALF_HEIGHT * SCOOTER_SCALE * gameScale;
+    const pickupModel = new THREE.Group();
+    pickupModel.add(pickupScooter);
+    setPickupModel(pickupModel);
+
     scooter.rotation.y = -Math.PI / 2; // the scooter's front is +X, the rider faces +Z
     scooter.scale.setScalar(SCOOTER_SCALE);
     scooter.position.set(0, SCOOTER_HALF_HEIGHT * SCOOTER_SCALE, SCOOTER_FORWARD);
@@ -63,13 +73,13 @@ export async function loadScooterAvatar() {
       baseY: 0,
       baseScaleY: 1,
     };
+    // compile shaders / upload textures now, so mounting the scooter mid-run does not hitch
+    await warmUp(root);
+    await warmUp(pickupModel);
     rig.scooterState = 'ready';
-    if (settings.avatar === 'scooter') activateAvatar('scooter');
   } catch (err) {
-    console.error('Scooter ride mode failed to load:', err);
+    console.error('Scooter power-up failed to load (it will not appear):', err);
     rig.scooterState = 'error';
-    settings.avatar = 'foot';
-    activateAvatar('foot');
   }
   emit('assets-changed');
 }
@@ -95,15 +105,7 @@ export function activateAvatar(name) {
   rig.character.position.x = LANES[game.lane];
   rig.character.rotation.set(0, game.state === 'start' ? 0 : Math.PI, 0);
   scene.add(rig.character);
-  switchAnimation(rig.actions.twerk ? 'twerk' : 'run', 0);
-}
-
-export function selectAvatar(name) {
-  if (game.state !== 'start') return;
-  if (name === 'scooter' && rig.scooterState === 'loading') return;
-  settings.avatar = name;
-  persist('avatar');
-  if (name === 'scooter' && !rig.avatars.scooter) loadScooterAvatar();
-  else activateAvatar(name);
-  emit('assets-changed');
+  // the menu / game-over screens dance if there is a dance clip; during a run (e.g. leaving the scooter) just run
+  const idle = game.state === 'start' || game.state === 'over';
+  switchAnimation(idle && rig.actions.twerk ? 'twerk' : 'run', 0);
 }

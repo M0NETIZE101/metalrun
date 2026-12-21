@@ -21,11 +21,13 @@ async function loadCharacterModel() {
 }
 
 export async function loadRunner() {
+  // JPEG versions are ~5x smaller to download (matters on slow connections); the .png files still work as a fallback
+  const loadCharacterMap = async (name, isColor) => (await loadMap(`./models/${name}.jpg`, isColor)) || loadMap(`./models/${name}.png`, isColor);
   const [diffuseMap, normalMap, roughnessMap, metallicMap] = await Promise.all([
-    loadMap('./models/texture_diffuse.png', true),
-    loadMap('./models/texture_normal.png', false),
-    loadMap('./models/texture_roughness.png', false),
-    loadMap('./models/texture_metallic.png', false),
+    loadCharacterMap('texture_diffuse', true),
+    loadCharacterMap('texture_normal', false),
+    loadCharacterMap('texture_roughness', false),
+    loadCharacterMap('texture_metallic', false),
   ]);
 
   const material = rig.characterMaterial = new THREE.MeshStandardMaterial({

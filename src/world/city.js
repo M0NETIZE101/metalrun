@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { scene, renderer } from '../scene.js';
-import { game } from '../state.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { scene, renderer, quality, warmUp } from '../scene.js';
+import { game, emit } from '../state.js';
 import { loadMap } from '../assets.js';
 
 // Cartoon City map state: 'idle' | 'loading' | 'ready' | 'error' (read by maps.js and the menu)
-export const cityInfo = { state: 'idle', promise: null };
+export const cityInfo = { state: 'idle', promise: null, progress: 0 };
 
 const CITY_DIR = './models/CartoonCity/';
 const CITY_ROAD_HALF = 4.4;      // 4 x 2.2 units: lane lines land on x = +-1.1 (and +-3.3)
@@ -17,8 +18,14 @@ const CITY_TREE_X = 5.6;
 const CITY_STRIP_LEN = 150;
 const CITY_ROAD_TILE_LEN = 6.0;
 const CITY_SIDEWALK_TILE = 3.8;
-const CITY_SPAWN_Z = -90;
+const CITY_SPAWN_Z = -78;  // fog hides the far end; lower render-quality levels shorten it (see scene.js)
 const CITY_DESPAWN_Z = 8;
+export const CITY_FILES = [CITY_DIR + 'city_pack.glb', CITY_DIR + 'textures/road_diffuse.jpg', CITY_DIR + 'textures/road_normal.jpg', CITY_DIR + 'textures/sidewalk_diffuse.jpg', CITY_DIR + 'textures/sidewalk_normal.jpg'];
+const citySpawnZ = () => CITY_SPAWN_Z * quality.fogScale;
+
+// idle (recycled) buildings / trees, so the street never allocates new objects while you run
+const buildingPool = [];
+const treePool = [];
 
 export const cityGroup = new THREE.Group();
 cityGroup.visible = false;
@@ -69,15 +76,30 @@ function modelPlacement(node, frontAlongZ) {
   return { node, len: size.x, shift: new THREE.Vector3(-c.x, -box.min.y, frontAlongZ ? -box.max.z : -c.z) };
 }
 
+function setProgress(value) {
+  if (value - cityInfo.progress < 0.02 && value < 1) return;
+  cityInfo.progress = value;
+  emit('assets-changed');
+}
+
 export async function buildCity() {
+  cityInfo.progress = 0;
+  // start the model download first (it is the big one), then the 4 textures, in parallel
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltfPromise = loader.loadAsync(CITY_DIR + 'city_pack.glb', (e) => {
+    if (e.lengthComputable && e.total > 0) setProgress(0.05 + 0.75 * (e.loaded / e.total));
+  });
   const [roadMap, roadNormal, walkMap, walkNormal] = await Promise.all([
     loadMap(CITY_DIR + 'textures/road_diffuse.jpg', true),
     loadMap(CITY_DIR + 'textures/road_normal.jpg', false),
     loadMap(CITY_DIR + 'textures/sidewalk_diffuse.jpg', true),
     loadMap(CITY_DIR + 'textures/sidewalk_normal.jpg', false),
   ]);
+  setProgress(0.82);
 
-  const gltf = await new GLTFLoader().loadAsync(CITY_DIR + 'city_pack.glb');
+  const gltf = await gltfPromise;
+  setProgress(0.9);
   gltf.scene.updateMatrixWorld(true);
 
   for (const name of ['bld_A', 'bld_B', 'bld_C', 'bld_D']) {
@@ -133,37 +155,49 @@ export async function buildCity() {
     fillStrip(cityBuildings[side], () => spawnCityBuilding(side), 0.3);
     if (cityTree) fillStrip(cityTrees[side], () => spawnCityTree(side), 0);
   }
+
+  // compile the shaders and upload the textures now, behind the "Loading..." button, instead of hitching on the first frames
+  await warmUp(cityGroup);
+  cityInfo.progress = 1;
 }
 
 function spawnCityBuilding(side) {
-  const m = cityModels[Math.floor(Math.random() * cityModels.length)];
-  const obj = new THREE.Group();
-  const inner = m.node.clone(true); // shares geometry + materials with the template
-  inner.position.add(m.shift);
-  obj.add(inner);
+  const idx = Math.floor(Math.random() * cityModels.length);
+  const m = cityModels[idx];
+  if (!buildingPool[idx]) buildingPool[idx] = [];
+  let obj = buildingPool[idx].pop();
+  if (!obj) {
+    obj = new THREE.Group();
+    const inner = m.node.clone(true); // shares geometry + the atlas material with the template
+    inner.position.add(m.shift);
+    obj.add(inner);
+  }
   // models face +Z; turn the front toward the road
   obj.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-  if (Math.random() < 0.5) obj.scale.x = -1; // mirrored variant
+  obj.scale.x = Math.random() < 0.5 ? -1 : 1; // mirrored variant
   obj.position.x = side * CITY_FACADE_X;
-  return { obj, len: m.len };
+  return { obj, len: m.len, release: () => buildingPool[idx].push(obj) };
 }
 
 function spawnCityTree(side) {
-  const obj = new THREE.Group();
-  const inner = cityTree.node.clone(true);
-  inner.position.add(cityTree.shift);
-  obj.add(inner);
-  obj.scale.setScalar(0.6);
+  let obj = treePool.pop();
+  if (!obj) {
+    obj = new THREE.Group();
+    const inner = cityTree.node.clone(true);
+    inner.position.add(cityTree.shift);
+    obj.add(inner);
+    obj.scale.setScalar(0.6);
+  }
   obj.rotation.y = Math.random() * Math.PI * 2;
   obj.position.set(side * CITY_TREE_X, CITY_CURB_H, 0);
-  return { obj, len: 13 + Math.random() * 7 };
+  return { obj, len: 13 + Math.random() * 7, release: () => treePool.push(obj) };
 }
 
 // Keeps a strip of items (sorted near -> far along -Z) filled out to CITY_SPAWN_Z
 function fillStrip(list, spawn, gap) {
   const last = list[list.length - 1];
   let far = last ? last.obj.position.z - last.len / 2 : 16;
-  while (far > CITY_SPAWN_Z) {
+  while (far > citySpawnZ()) {
     const item = spawn();
     item.obj.position.z = far - gap - item.len / 2;
     cityGroup.add(item.obj);
@@ -175,7 +209,9 @@ function fillStrip(list, spawn, gap) {
 function advanceStrip(list, dz, spawn, gap) {
   for (let i = 0; i < list.length; i++) list[i].obj.position.z += dz;
   while (list.length && list[0].obj.position.z - list[0].len / 2 > CITY_DESPAWN_Z) {
-    cityGroup.remove(list.shift().obj);
+    const done = list.shift();
+    cityGroup.remove(done.obj);
+    done.release();
   }
   fillStrip(list, spawn, gap);
 }

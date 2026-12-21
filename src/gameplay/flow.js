@@ -2,24 +2,26 @@
 import { game, settings, saveBest, on } from '../state.js';
 import { LANES, BASE_SPEED, MAX_LIVES, MILESTONE_STEP, COUNT_STEP, INVULN_TIME } from '../config.js';
 import {
-  setUiForState, renderMapUi, renderAvatarUi, renderStartButton, setScoreText, setBestText, setLivesText,
+  setUiForState, renderMapUi, renderStartButton, setScoreText, setBestText, setLivesText,
   showCountText, resetCountText, showGo, fillOverCard,
 } from '../ui.js';
 import { playRandomCharacterAudio } from '../audio.js';
 import { rig, switchAnimation } from '../player/rig.js';
 import { obstaclesGroup, layoutObstacles } from '../world/obstacles.js';
 import { cityInfo } from '../world/city.js';
+import { loadScooterAvatar } from '../player/scooter.js';
+import { loadTraffic } from '../world/traffic.js';
+import { resetRide } from './ride.js';
+import { resetFrameTracking } from './quality.js';
 
 // Everything (map, runner, scooter) is loaded and the player may press Start
 export function startReady() {
-  const avatarOk = settings.avatar !== 'scooter' || (rig.avatars.scooter && rig.character === rig.avatars.scooter.root);
-  return rig.assetsReady && avatarOk && (settings.map !== 'city' || cityInfo.state === 'ready');
+  return rig.assetsReady && (settings.map !== 'city' || cityInfo.state === 'ready');
 }
 
-// Redraws the map picker, RIDE button and Start button from the current state (safe to call any time)
+// Redraws the map picker and Start button from the current state (safe to call any time)
 export function refreshUi() {
-  renderMapUi(settings.map, cityInfo.state);
-  renderAvatarUi(settings.avatar === 'scooter', rig.scooterState === 'loading');
+  renderMapUi(settings.map, cityInfo.state, cityInfo.progress);
   renderStartButton(startReady());
 }
 on('assets-changed', refreshUi);
@@ -68,6 +70,7 @@ function resetRun() {
   game.invuln = 0;
   game.shakeT = 0;
   game.speed = BASE_SPEED;
+  resetRide(); // back on foot, plain obstacles, first scooter a few seconds away
   layoutObstacles();
   if (rig.character) {
     rig.character.visible = true;
@@ -80,6 +83,9 @@ export function startGame() {
   if (!startReady() || game.state === 'playing' || game.state === 'countdown') return;
   if (game.state === 'over' && performance.now() - game.gameOverAt < 600) return; // avoid accidental instant restart
   resetRun();
+  resetFrameTracking();
+  loadScooterAvatar(); // no-ops if already loaded: the scooter power-up needs these in the background
+  loadTraffic();
   game.speed = 0; // the world waits during the countdown
   game.state = 'countdown';
   game.countdownT = 0;

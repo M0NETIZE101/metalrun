@@ -9,6 +9,7 @@ import { safePlay, milestoneAudio } from '../audio.js';
 import { rig, switchAnimation } from '../player/rig.js';
 import { obstacles } from '../world/obstacles.js';
 import { endSlide } from './controls.js';
+import { updatePowerups, explodeScooter } from './ride.js';
 import { updateHud, onHit } from './flow.js';
 
 export function updatePlaying(dt) {
@@ -51,6 +52,7 @@ export function updatePlaying(dt) {
     rig.character.visible = true;
   }
 
+  updatePowerups(dt, performance.now() / 1000);
   updateHud();
 }
 
@@ -101,7 +103,9 @@ export function checkCollisions() {
 
     // 0.1 vertical forgiveness so near-misses feel fair
     if (dx < 0.8 && dz < u.halfDepth + zMargin && pMin < u.yMax - 0.1 && pMax > u.yMin + 0.1) {
-      onHit();
+      // the scooter takes the hit and blows up; on foot you lose a life
+      if (rig.riding) explodeScooter();
+      else onHit();
       return;
     }
   }

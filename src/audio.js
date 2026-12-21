@@ -41,3 +41,75 @@ export function playRandomCharacterAudio() {
 
   safePlay(characterAudios[idx], `character #${idx + 1}`);
 }
+
+// ---- Synthesized sound effects (no audio files needed) ----
+let audioCtx = null;
+function getAudioContext() {
+  if (!settings.soundOn) return null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) {
+    try {
+      audioCtx = new AC();
+    } catch (err) {
+      return null;
+    }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+// Browsers only start audio after a tap / key press, so create the context on the first one
+export function unlockAudio() {
+  getAudioContext();
+}
+for (const type of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(type, unlockAudio, { once: true });
+
+export function playExplosionSound() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const dur = 0.8;
+  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2.2);
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.setValueAtTime(2600, t);
+  lowpass.frequency.exponentialRampToValueAtTime(160, t + dur);
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.value = 0.9;
+  noise.connect(lowpass).connect(noiseGain).connect(ctx.destination);
+  noise.start(t);
+
+  const thump = ctx.createOscillator();
+  thump.type = 'sine';
+  thump.frequency.setValueAtTime(130, t);
+  thump.frequency.exponentialRampToValueAtTime(38, t + 0.4);
+  const thumpGain = ctx.createGain();
+  thumpGain.gain.setValueAtTime(0.9, t);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  thump.connect(thumpGain).connect(ctx.destination);
+  thump.start(t);
+  thump.stop(t + 0.5);
+}
+
+export function playPickupSound() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  [[520, 0], [780, 0.09], [1040, 0.18]].forEach(([freq, delay]) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t + delay);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t + delay);
+    gain.gain.exponentialRampToValueAtTime(0.4, t + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.22);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t + delay);
+    osc.stop(t + delay + 0.25);
+  });
+}

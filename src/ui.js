@@ -2,7 +2,7 @@
 // This module knows nothing about the game logic: it renders what it is told and calls `handlers`.
 import { GAME_TITLE } from './config.js';
 import { settings, persist } from './state.js';
-import { stopAllAudio, playRandomCharacterAudio } from './audio.js';
+import { stopAllAudio, playRandomCharacterAudio, unlockAudio } from './audio.js';
 
 document.title = GAME_TITLE;
 
@@ -103,6 +103,8 @@ uiStyle.textContent = `
     font-size: 22px; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(0,0,0,.5);
   }
   .mr-chip.lives { color: #ff5470; }
+  .mr-chip.ride { display: none; align-items: center; gap: 6px; color: #7cf29a; border-color: #7cf29a; }
+  .mr-chip.ride svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
   .mr-mini { width: 46px; height: 46px; border-width: 3px; }
 
   /* ---------- countdown ---------- */
@@ -207,7 +209,6 @@ menuEl.innerHTML = `
     <div class="mr-outline mr-playlabel" id="mr-playlabel">START</div>
     <div class="mr-btnrow">
       <div class="mr-item"><button type="button" class="mr-round" id="mr-mapbtn" aria-label="Choose map">${ICON.map}</button><span class="mr-outline mr-lbl">MAP</span></div>
-      <div class="mr-item"><button type="button" class="mr-round" id="mr-ridebtn" aria-label="Ride a scooter">${ICON.scooter}</button><span class="mr-outline mr-lbl" id="mr-ridelbl">RIDE</span></div>
       <div class="mr-item"><button type="button" class="mr-round" id="mr-soundbtn" aria-label="Toggle sound"></button><span class="mr-outline mr-lbl">SOUND</span></div>
       <div class="mr-item"><button type="button" class="mr-round" id="mr-voicebtn" aria-label="Play character voice">${ICON.voice}</button><span class="mr-outline mr-lbl">VOICE</span></div>
       <div class="mr-item"><div class="mr-round mr-static">${ICON.trophy}</div><span class="mr-outline mr-lbl" id="mr-bestlbl">BEST 0</span></div>
@@ -223,6 +224,7 @@ hudEl.className = 'mr-ui';
 hudEl.innerHTML = `
   <div class="mr-chip" id="mr-score">SCORE 0</div>
   <div class="mr-chip lives" id="mr-lives"></div>
+  <div class="mr-chip ride" id="mr-ridechip">${ICON.scooter} SCOOTER</div>
   <div class="mr-spacer"></div>
   <button type="button" class="mr-mini" id="mr-hudsound" aria-label="Toggle sound"></button>
 `;
@@ -272,8 +274,7 @@ const $ = (id) => document.getElementById(id);
 const playBtn = $('mr-play');
 const playLabel = $('mr-playlabel');
 const mapBtn = $('mr-mapbtn');
-const rideBtn = $('mr-ridebtn');
-const rideLbl = $('mr-ridelbl');
+const rideChip = $('mr-ridechip');
 const soundBtn = $('mr-soundbtn');
 const voiceBtn = $('mr-voicebtn');
 const bestLbl = $('mr-bestlbl');
@@ -289,7 +290,6 @@ export const handlers = {
   start() {},          // Start / Play Again pressed
   toMenu() {},         // MENU pressed on the game-over card
   selectMap(key) {},   // a map card was chosen
-  toggleAvatar() {},   // RIDE pressed
   mapsOpened() {},     // the map picker was opened
 };
 
@@ -303,7 +303,8 @@ export function setSound(on) {
   settings.soundOn = on;
   persist('soundOn');
   renderSoundIcons();
-  if (!on) stopAllAudio();
+  if (on) unlockAudio();
+  else stopAllAudio();
 }
 
 function openMaps() {
@@ -363,25 +364,24 @@ export function setUiForState(state) {
   if (state !== 'start') closeMaps();
 }
 
+// The "SCOOTER" chip in the HUD while the extra-health scooter is being ridden
+export function setRideChip(on) {
+  rideChip.style.display = on ? 'flex' : 'none';
+}
+
 // Menu state renderers (called from gameplay/flow.js refreshUi)
-export function renderMapUi(currentMap, cityState) {
+export function renderMapUi(currentMap, cityState, cityProgress = 0) {
   for (const card of mapCards) {
     const key = card.dataset.map;
     const active = key === currentMap;
     card.classList.toggle('active', active);
     let text = active ? '✓ Selected' : 'Tap to select';
     if (key === 'city') {
-      if (cityState === 'loading') text = 'Loading…';
+      if (cityState === 'loading') text = cityProgress > 0 ? `Loading ${Math.round(cityProgress * 100)}%` : 'Loading…';
       else if (cityState === 'error') text = "Couldn't load city files";
     }
     card.querySelector('.st').textContent = text;
   }
-}
-
-export function renderAvatarUi(scooterOn, scooterLoading) {
-  rideBtn.classList.toggle('mr-on', scooterOn);
-  rideBtn.disabled = scooterLoading;
-  rideLbl.textContent = scooterLoading ? '…' : 'RIDE';
 }
 
 export function renderStartButton(ready) {
@@ -396,7 +396,6 @@ press(playBtn, () => handlers.start());
 press(againBtn, () => handlers.start());
 press(toMenuBtn, () => handlers.toMenu());
 press(mapBtn, () => openMaps());
-press(rideBtn, () => handlers.toggleAvatar());
 press($('mr-mapclose'), () => closeMaps());
 press(soundBtn, () => setSound(!settings.soundOn));
 press(hudSoundBtn, () => setSound(!settings.soundOn));

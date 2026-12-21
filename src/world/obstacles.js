@@ -1,8 +1,10 @@
-// Obstacles: low (jump), tall (change lane), overhead (slide). Recycled along -Z.
+// Obstacles: low (jump), tall (change lane), overhead (slide) blocks. While the player rides the scooter
+// they are replaced by traffic vehicles (see traffic.js). Recycled along -Z.
 import * as THREE from 'three';
 import { scene } from '../scene.js';
 import { game } from '../state.js';
-import { LANES, BASE_SPEED } from '../config.js';
+import { LANES, BASE_SPEED, SWAP_OBSTACLES_BEYOND_Z } from '../config.js';
+import { carModels, makeCar } from './traffic.js';
 
 export const obstaclesGroup = new THREE.Group();
 scene.add(obstaclesGroup);
@@ -25,10 +27,12 @@ const OBSTACLE_TYPES = {
   },
 };
 
+// Every obstacle is a group: a block mesh plus (lazily created) vehicle instances. One of them is visible.
 export const obstacles = [];
 const SPAWN_Z = -46;
 const DESPAWN_Z = 8;
 const OBSTACLE_SPACING_Z = 14;
+let mode = 'blocks'; // 'blocks' | 'traffic'
 
 function pickObstacleType() {
   const r = Math.random();
@@ -37,26 +41,49 @@ function pickObstacleType() {
   return 'overhead';
 }
 
-function configureObstacle(mesh, laneIndex, zPos) {
-  const type = pickObstacleType();
-  const def = OBSTACLE_TYPES[type];
-  mesh.geometry = def.geo;
-  mesh.material = def.mat;
-  mesh.position.set(LANES[laneIndex], (def.yMin + def.yMax) / 2, zPos);
-  mesh.userData = {
-    lane: laneIndex,
-    type,
-    yMin: def.yMin,
-    yMax: def.yMax,
-    halfDepth: def.depth / 2,
-  };
+function configureObstacle(obs, laneIndex, zPos) {
+  const u = obs.userData;
+  obs.position.set(LANES[laneIndex], 0, zPos);
+  if (mode === 'traffic' && carModels.length > 0) {
+    const idx = Math.floor(Math.random() * carModels.length);
+    const m = carModels[idx];
+    if (!u.cars[idx]) {
+      u.cars[idx] = makeCar(idx);
+      obs.add(u.cars[idx]);
+    }
+    const car = u.cars[idx];
+    for (const c of u.cars) if (c) c.visible = c === car;
+    car.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; // half face the player, half drive away
+    u.block.visible = false;
+    u.lane = laneIndex;
+    u.type = 'car';
+    u.yMin = 0;
+    u.yMax = m.height * 0.95;
+    u.halfDepth = m.length / 2;
+  } else {
+    const type = pickObstacleType();
+    const def = OBSTACLE_TYPES[type];
+    for (const c of u.cars) if (c) c.visible = false;
+    u.block.visible = true;
+    u.block.geometry = def.geo;
+    u.block.material = def.mat;
+    u.block.position.y = (def.yMin + def.yMax) / 2;
+    u.lane = laneIndex;
+    u.type = type;
+    u.yMin = def.yMin;
+    u.yMax = def.yMax;
+    u.halfDepth = def.depth / 2;
+  }
 }
 
 function createObstacle(laneIndex, zPos) {
-  const mesh = new THREE.Mesh();
-  configureObstacle(mesh, laneIndex, zPos);
-  obstaclesGroup.add(mesh);
-  obstacles.push(mesh);
+  const obs = new THREE.Group();
+  const block = new THREE.Mesh();
+  obs.add(block);
+  obs.userData = { block, cars: [] };
+  configureObstacle(obs, laneIndex, zPos);
+  obstaclesGroup.add(obs);
+  obstacles.push(obs);
 }
 
 function resetObstacle(obs, zPos) {
@@ -67,10 +94,23 @@ export function layoutObstacles() {
   obstacles.forEach((obs, i) => resetObstacle(obs, -22 - i * OBSTACLE_SPACING_Z));
 }
 
+export function getObstacleMode() {
+  return mode;
+}
+
+// 'traffic' while riding the scooter, 'blocks' otherwise. Far obstacles swap at once (hidden by the fog),
+// near ones swap when they are recycled, so nothing visibly pops in front of the player.
+export function setObstacleMode(next) {
+  if (next === mode) return;
+  mode = next;
+  for (const obs of obstacles) {
+    if (obs.position.z < SWAP_OBSTACLES_BEYOND_Z) configureObstacle(obs, obs.userData.lane, obs.position.z);
+  }
+}
+
 for (let i = 0; i < 4; i++) {
   createObstacle(Math.floor(Math.random() * LANES.length), -22 - i * OBSTACLE_SPACING_Z);
 }
-
 
 export function scrollObstacles(dt) {
   // Gaps between obstacles widen as speed rises so reaction time stays fair
