@@ -36,6 +36,8 @@ export function mountScooter() {
   const x = rig.character.position.x;
   activateAvatar('scooter');
   rig.character.position.x = x;
+  game.sliding = false; // no sliding on the scooter
+  game.slideTimer = 0;
   setObstacleMode('traffic');
   setRideChip(true);
   const p = rig.character.position;

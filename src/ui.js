@@ -2,7 +2,7 @@
 // This module knows nothing about the game logic: it renders what it is told and calls `handlers`.
 import { GAME_TITLE } from './config.js';
 import { settings, persist } from './state.js';
-import { stopAllAudio, playRandomCharacterAudio, unlockAudio } from './audio.js';
+import { stopAllAudio, playRandomCharacterAudio, unlockAudio, setVolume, playTestSound } from './audio.js';
 
 document.title = GAME_TITLE;
 
@@ -72,7 +72,7 @@ uiStyle.textContent = `
   @keyframes mr-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
   .mr-playlabel { font-size: clamp(26px, 7vw, 34px); }
 
-  .mr-btnrow { display: flex; gap: clamp(8px, 3vw, 26px); justify-content: center; align-items: flex-start; margin-top: 4px; }
+  .mr-btnrow { display: flex; flex-wrap: wrap; row-gap: 8px; gap: clamp(8px, 3vw, 26px); justify-content: center; align-items: flex-start; margin-top: 4px; }
   .mr-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .mr-lbl { font-size: 13px; }
   .mr-round, .mr-mini {
@@ -161,6 +161,19 @@ uiStyle.textContent = `
       linear-gradient(#8fd0ff 0 60%, #555a66 60% 100%);
   }
 
+
+  /* ---------- settings ---------- */
+  .mr-setrow { margin: 16px 0 6px; text-align: left; }
+  .mr-setlbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; margin-bottom: 8px; }
+  .mr-setrow input[type=range] { width: 100%; height: 30px; accent-color: #ffd21f; cursor: pointer; margin: 0; }
+  .mr-seg { display: flex; gap: 8px; }
+  .mr-seg button {
+    flex: 1; padding: 10px 4px; border-radius: 12px; font-size: 18px; letter-spacing: 1px; color: #fff;
+    border: 3px solid rgba(255,255,255,.35); background: rgba(15,27,56,.7);
+  }
+  .mr-seg button.active { background: #f59e0b; border-color: #ffe45c; color: #111827; box-shadow: 0 3px 0 #8a3500; }
+  .mr-sethint { margin-top: 8px; color: #dbe6ff; font: 600 13px system-ui, sans-serif; min-height: 2.6em; }
+
   .mr-over-lbl { font-size: 20px; opacity: .95; }
   .mr-over-score { font-size: clamp(54px, 16vw, 84px); line-height: 1; margin: 2px 0 6px; }
   .mr-over-score.mr-outline { color: #ffd21f; }
@@ -187,6 +200,7 @@ const ICON = {
   volOff: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
   voice: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
   scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M8.5 17.5h7M15.5 17.5l-1.7-9H17M10 17.5l-2-5H5M12.5 8.5H10"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>',
 };
 
@@ -209,6 +223,7 @@ menuEl.innerHTML = `
     <div class="mr-outline mr-playlabel" id="mr-playlabel">START</div>
     <div class="mr-btnrow">
       <div class="mr-item"><button type="button" class="mr-round" id="mr-mapbtn" aria-label="Choose map">${ICON.map}</button><span class="mr-outline mr-lbl">MAP</span></div>
+      <div class="mr-item"><button type="button" class="mr-round" id="mr-settingsbtn" aria-label="Settings">${ICON.gear}</button><span class="mr-outline mr-lbl">SETTINGS</span></div>
       <div class="mr-item"><button type="button" class="mr-round" id="mr-soundbtn" aria-label="Toggle sound"></button><span class="mr-outline mr-lbl">SOUND</span></div>
       <div class="mr-item"><button type="button" class="mr-round" id="mr-voicebtn" aria-label="Play character voice">${ICON.voice}</button><span class="mr-outline mr-lbl">VOICE</span></div>
       <div class="mr-item"><div class="mr-round mr-static">${ICON.trophy}</div><span class="mr-outline mr-lbl" id="mr-bestlbl">BEST 0</span></div>
@@ -249,6 +264,30 @@ mapsEl.innerHTML = `
   </div>
 `;
 
+// --- settings ---
+const settingsEl = document.createElement('div');
+settingsEl.id = 'mr-settings';
+settingsEl.className = 'mr-ui mr-modal';
+settingsEl.innerHTML = `
+  <div class="mr-panel">
+    <button type="button" class="mr-close" id="mr-setclose" aria-label="Close">✕</button>
+    <h2 class="mr-title mr-outline">SETTINGS</h2>
+    <div class="mr-setrow">
+      <div class="mr-setlbl mr-outline"><span>SOUND VOLUME</span><span id="mr-volval">100%</span></div>
+      <input type="range" id="mr-volume" min="0" max="100" step="5" value="100" aria-label="Sound volume" />
+    </div>
+    <div class="mr-setrow">
+      <div class="mr-setlbl mr-outline"><span>GRAPHICS</span></div>
+      <div class="mr-seg" id="mr-graphics">
+        <button type="button" data-g="auto">AUTO</button>
+        <button type="button" data-g="high">HIGH</button>
+        <button type="button" data-g="low">LOW</button>
+      </div>
+      <div class="mr-sethint" id="mr-gfxhint"></div>
+    </div>
+  </div>
+`;
+
 // --- game over ---
 const overEl = document.createElement('div');
 overEl.id = 'mr-over';
@@ -267,13 +306,18 @@ overEl.innerHTML = `
   </div>
 `;
 
-document.body.append(menuEl, hudEl, countEl, mapsEl, overEl);
+document.body.append(menuEl, hudEl, countEl, mapsEl, settingsEl, overEl);
 
 
 const $ = (id) => document.getElementById(id);
 const playBtn = $('mr-play');
 const playLabel = $('mr-playlabel');
 const mapBtn = $('mr-mapbtn');
+const settingsBtn = $('mr-settingsbtn');
+const volumeInput = $('mr-volume');
+const volumeValue = $('mr-volval');
+const graphicsButtons = Array.from(settingsEl.querySelectorAll('#mr-graphics button'));
+const graphicsHint = $('mr-gfxhint');
 const rideChip = $('mr-ridechip');
 const soundBtn = $('mr-soundbtn');
 const voiceBtn = $('mr-voicebtn');
@@ -291,6 +335,7 @@ export const handlers = {
   toMenu() {},         // MENU pressed on the game-over card
   selectMap(key) {},   // a map card was chosen
   mapsOpened() {},     // the map picker was opened
+  graphicsChanged(mode) {}, // the Graphics setting changed ('auto' | 'high' | 'low')
 };
 
 export function renderSoundIcons() {
@@ -311,11 +356,37 @@ function openMaps() {
   mapsEl.style.display = 'flex';
   handlers.mapsOpened();
 }
-export function closeMaps() {
+function closeMaps() {
   mapsEl.style.display = 'none';
 }
-export function isMapsOpen() {
-  return mapsEl.style.display === 'flex';
+
+const GRAPHICS_HINTS = {
+  auto: 'Starts at full quality and lowers itself if your device struggles.',
+  high: 'Always full quality. Best looking, needs a faster device.',
+  low: 'Lower resolution and a shorter view distance. Smoother on slow phones.',
+};
+// Shows the saved settings in the Settings screen (call at start-up and after changes)
+export function renderSettingsUi() {
+  const pct = Math.round(settings.volume * 100);
+  volumeInput.value = String(pct);
+  volumeValue.textContent = `${pct}%`;
+  for (const b of graphicsButtons) b.classList.toggle('active', b.dataset.g === settings.graphics);
+  graphicsHint.textContent = GRAPHICS_HINTS[settings.graphics];
+}
+function openSettings() {
+  renderSettingsUi();
+  settingsEl.style.display = 'flex';
+}
+function closeSettings() {
+  settingsEl.style.display = 'none';
+}
+// the menu's pop-up screens (map picker, settings): game keys must not act while one is open
+export function isModalOpen() {
+  return mapsEl.style.display === 'flex' || settingsEl.style.display === 'flex';
+}
+export function closeModals() {
+  closeMaps();
+  closeSettings();
 }
 
 export function fillOverCard(finalScore, isBest, best) {
@@ -332,7 +403,8 @@ export function setBestText(best) {
   bestLbl.textContent = `BEST ${best}`;
 }
 export function setLivesText(lives, maxLives) {
-  livesBadge.textContent = '♥'.repeat(lives) + '♡'.repeat(maxLives - lives);
+  const n = Math.max(0, Math.min(maxLives, lives));
+  livesBadge.textContent = '♥'.repeat(n) + '♡'.repeat(maxLives - n);
 }
 
 // Countdown number with a pop animation (restarts the CSS animation each time)
@@ -361,7 +433,7 @@ export function setUiForState(state) {
   overEl.style.display = state === 'over' ? 'flex' : 'none';
   hudEl.style.display = state === 'start' ? 'none' : 'flex';
   countEl.style.display = state === 'countdown' ? 'flex' : 'none';
-  if (state !== 'start') closeMaps();
+  if (state !== 'start') closeModals();
 }
 
 // The "SCOOTER" chip in the HUD while the extra-health scooter is being ridden
@@ -396,6 +468,8 @@ press(playBtn, () => handlers.start());
 press(againBtn, () => handlers.start());
 press(toMenuBtn, () => handlers.toMenu());
 press(mapBtn, () => openMaps());
+press(settingsBtn, () => openSettings());
+press($('mr-setclose'), () => closeSettings());
 press($('mr-mapclose'), () => closeMaps());
 press(soundBtn, () => setSound(!settings.soundOn));
 press(hudSoundBtn, () => setSound(!settings.soundOn));
@@ -404,6 +478,22 @@ press(voiceBtn, () => {
   playRandomCharacterAudio();
 });
 mapsEl.addEventListener('click', (e) => { if (e.target === mapsEl) closeMaps(); });
+settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) closeSettings(); });
+// slider: the level changes while dragging; a short blip plays when released so the player hears it
+volumeInput.addEventListener('input', () => {
+  setVolume(Number(volumeInput.value) / 100);
+  volumeValue.textContent = `${volumeInput.value}%`;
+});
+volumeInput.addEventListener('change', () => playTestSound());
+for (const b of graphicsButtons) {
+  b.addEventListener('click', () => {
+    b.blur();
+    settings.graphics = b.dataset.g;
+    persist('graphics');
+    renderSettingsUi();
+    handlers.graphicsChanged(settings.graphics);
+  });
+}
 for (const card of mapCards) {
   card.addEventListener('click', () => {
     card.blur();

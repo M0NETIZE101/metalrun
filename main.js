@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { renderer, scene, camera } from './src/scene.js';
 import { game, settings } from './src/state.js';
-import { handlers, renderSoundIcons } from './src/ui.js';
+import { handlers, renderSoundIcons, renderSettingsUi } from './src/ui.js';
 import './src/audio.js';
 import './src/world/neonTrack.js';
 import './src/world/obstacles.js';
@@ -24,12 +24,13 @@ import { showStartScreen, startGame, updateCountdown, updateHud, applyUiState, r
 import './src/gameplay/controls.js';
 import { updatePlaying, updateCharacterTransform, checkCollisions } from './src/gameplay/update.js';
 import { updateCamera } from './src/gameplay/cameraRig.js';
-import { trackFrameRate } from './src/gameplay/quality.js';
+import { trackFrameRate, applyGraphicsSetting } from './src/gameplay/quality.js';
 
 // UI buttons -> game actions
 handlers.start = () => startGame();
 handlers.toMenu = () => showStartScreen();
 handlers.selectMap = (key) => selectMap(key);
+handlers.graphicsChanged = () => applyGraphicsSetting();
 handlers.mapsOpened = () => {
   refreshUi();
   prefetchCity(); // the player is probably about to pick the city: start downloading it quietly
@@ -73,10 +74,12 @@ async function loadRunnerAndShowMenu() {
 }
 
 renderSoundIcons();
+renderSettingsUi();
 refreshUi();
 applyUiState();
 updateHud();
 applyMapVisuals();
+applyGraphicsSetting(); // saved Graphics choice (LOW starts at the lowest quality)
 if (settings.map === 'city') loadCity();
 loadRunnerAndShowMenu();
 requestAnimationFrame(animate);

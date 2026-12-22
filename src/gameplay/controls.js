@@ -3,7 +3,7 @@ import { game } from '../state.js';
 import {
   LANES, JUMP_VELOCITY, FAST_FALL_VELOCITY, SLIDE_DURATION, SWIPE_MIN_PX, SLIDE_CLIP_SPEED,
 } from '../config.js';
-import { isMapsOpen, closeMaps } from '../ui.js';
+import { isModalOpen, closeModals } from '../ui.js';
 import { playRandomCharacterAudio } from '../audio.js';
 import { rig, switchAnimation, launchJump } from '../player/rig.js';
 import { startGame } from './flow.js';
@@ -26,7 +26,7 @@ export function jump() {
 }
 
 export function slide() {
-  if (game.state !== 'playing') return;
+  if (game.state !== 'playing' || rig.riding) return; // no sliding on the scooter (traffic is dodged or jumped, never slid under)
   if (game.playerY > 0.001) game.velY = Math.min(game.velY, FAST_FALL_VELOCITY);
   if (!game.sliding && rig.actions.slide) {
     switchAnimation('slide', 0.1);
@@ -42,8 +42,8 @@ window.addEventListener('keydown', (e) => {
   if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
   if (e.repeat) return;
 
-  if (isMapsOpen()) {
-    if (k === 'escape') closeMaps();
+  if (isModalOpen()) {
+    if (k === 'escape') closeModals();
     return;
   }
 

@@ -1,5 +1,5 @@
 // Shared runtime state. Modules import these objects instead of sharing module-level `let`s.
-import { BEST_KEY, SOUND_KEY, MAP_KEY, MAX_LIVES, MILESTONE_STEP } from './config.js';
+import { BEST_KEY, SOUND_KEY, MAP_KEY, VOLUME_KEY, GRAPHICS_KEY, MAX_LIVES, MILESTONE_STEP } from './config.js';
 
 const read = (key) => {
   try {
@@ -14,6 +14,15 @@ const write = (key, value) => {
   } catch (err) {
     /* storage unavailable - ignore */
   }
+};
+
+const readVolume = () => {
+  const v = parseFloat(read(VOLUME_KEY));
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
+};
+const readGraphics = () => {
+  const g = read(GRAPHICS_KEY);
+  return g === 'high' || g === 'low' ? g : 'auto';
 };
 
 // The current run
@@ -42,16 +51,20 @@ export const game = {
 export const settings = {
   soundOn: read(SOUND_KEY) !== 'off',
   map: read(MAP_KEY) === 'city' ? 'city' : 'neon',
+  volume: readVolume(),                  // 0..1, scales every sound
+  graphics: readGraphics(),              // 'auto' | 'high' | 'low'
 };
 
 export function saveBest(value) {
   write(BEST_KEY, String(value));
 }
 
-// persist('soundOn' | 'map') writes the current value of that setting
+// persist('soundOn' | 'map' | 'volume' | 'graphics') writes the current value of that setting
 export function persist(name) {
   if (name === 'soundOn') write(SOUND_KEY, settings.soundOn ? 'on' : 'off');
   else if (name === 'map') write(MAP_KEY, settings.map);
+  else if (name === 'volume') write(VOLUME_KEY, String(settings.volume));
+  else if (name === 'graphics') write(GRAPHICS_KEY, settings.graphics);
 }
 
 // Tiny event bus. Lets world / player modules say "something changed" without importing the UI.

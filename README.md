@@ -45,7 +45,8 @@ ES modules need a web server (double-clicking `index.html` will not work):
 - Game feel (speed, jump, lives, slide length): `src/config.js`
 - Scooter fit on the road, scooter spawn timing, traffic car width: `src/config.js`
 - Camera framing on phones / tablets: constants at the top of `src/gameplay/cameraRig.js`
-- Menu look and texts: `src/ui.js` (CSS is the big template string)
+- Menu look and texts, Settings screen: `src/ui.js` (CSS is the big template string)
+- Graphics levels (pixel ratio, view distance): `QUALITY_LEVELS` in `src/scene.js`
 - A new map: add a world module like `world/city.js`, then show/hide it in `world/maps.js` and scroll it in `world/scroll.js`
 
 ## How the modules talk
@@ -53,11 +54,18 @@ ES modules need a web server (double-clicking `index.html` will not work):
 - `ui.js` never imports game code. `main.js` fills in `ui.handlers` (start, toMenu, selectMap, ...).
 - World / player modules announce changes with `emit('assets-changed')`; `gameplay/flow.js` listens and refreshes the menu.
 
+## Settings
+The gear button on the menu opens Settings: **Sound volume** (slider, scales every sound) and **Graphics**
+(Auto / High / Low). Auto starts at full quality and lowers itself if the frame rate stays low; High never lowers;
+Low starts at the lowest quality. Both choices are saved in the browser. The Music volume slider arrives with the
+background music (next phase).
+
 ## The scooter power-up
 A scooter appears in a random lane every ~15-20 s (first one after ~10 s). Run into it to ride: you get an extra
 "health layer", and the obstacles turn into traffic (models/traffic.glb). The next crash blows the scooter up
 (no life lost) and the runner is thrown clear and keeps running; obstacles go back to blocks.
-Crashing on foot still costs a life.
+Crashing on foot still costs a life. There is no sliding on the scooter, and the vehicles are oncoming traffic
+(fronts toward the player); their size is `TRAFFIC_CAR_WIDTH` in `src/config.js`.
 
 ## Performance notes (slow phones / slow Wi-Fi)
 - Cartoon City: each building is ONE mesh with ONE texture atlas (1 draw call, 1 texture). The whole street is ~33 draw calls

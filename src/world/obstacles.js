@@ -53,7 +53,7 @@ function configureObstacle(obs, laneIndex, zPos) {
     }
     const car = u.cars[idx];
     for (const c of u.cars) if (c) c.visible = c === car;
-    car.rotation.y = Math.random() < 0.5 ? 0 : Math.PI; // half face the player, half drive away
+    car.rotation.y = 0; // the models' fronts point to +Z, i.e. toward the player: oncoming traffic
     u.block.visible = false;
     u.lane = laneIndex;
     u.type = 'car';
