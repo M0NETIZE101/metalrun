@@ -6,6 +6,7 @@ import {
   showCountText, resetCountText, showGo, fillOverCard,
 } from '../ui.js';
 import { playRandomCharacterAudio } from '../audio.js';
+import { startMusic, stopMusic } from '../music.js';
 import { rig, switchAnimation } from '../player/rig.js';
 import { obstaclesGroup, layoutObstacles } from '../world/obstacles.js';
 import { cityInfo } from '../world/city.js';
@@ -84,6 +85,7 @@ export function startGame() {
   if (game.state === 'over' && performance.now() - game.gameOverAt < 600) return; // avoid accidental instant restart
   resetRun();
   resetFrameTracking();
+  startMusic(); // inside the Start tap, so the browser allows sound; it fades in during the countdown
   loadScooterAvatar(); // no-ops if already loaded: the scooter power-up needs these in the background
   loadTraffic();
   game.speed = 0; // the world waits during the countdown
@@ -110,6 +112,7 @@ export function updateCountdown(dt) {
 }
 
 function gameOver() {
+  stopMusic(); // fades out
   game.state = 'over';
   game.speed = 0;
   game.sliding = false;

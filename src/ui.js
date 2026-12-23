@@ -3,6 +3,7 @@
 import { GAME_TITLE } from './config.js';
 import { settings, persist } from './state.js';
 import { stopAllAudio, playRandomCharacterAudio, unlockAudio, setVolume, playTestSound } from './audio.js';
+import { setMusicVolume, previewMusic, stopMusicPreview, onSoundToggled } from './music.js';
 
 document.title = GAME_TITLE;
 
@@ -273,8 +274,12 @@ settingsEl.innerHTML = `
     <button type="button" class="mr-close" id="mr-setclose" aria-label="Close">✕</button>
     <h2 class="mr-title mr-outline">SETTINGS</h2>
     <div class="mr-setrow">
-      <div class="mr-setlbl mr-outline"><span>SOUND VOLUME</span><span id="mr-volval">100%</span></div>
-      <input type="range" id="mr-volume" min="0" max="100" step="5" value="100" aria-label="Sound volume" />
+      <div class="mr-setlbl mr-outline"><span>MUSIC</span><span id="mr-musicval">70%</span></div>
+      <input type="range" id="mr-music" min="0" max="100" step="5" value="70" aria-label="Music volume" />
+    </div>
+    <div class="mr-setrow">
+      <div class="mr-setlbl mr-outline"><span>SOUND EFFECTS</span><span id="mr-volval">100%</span></div>
+      <input type="range" id="mr-volume" min="0" max="100" step="5" value="100" aria-label="Sound effects volume" />
     </div>
     <div class="mr-setrow">
       <div class="mr-setlbl mr-outline"><span>GRAPHICS</span></div>
@@ -316,6 +321,8 @@ const mapBtn = $('mr-mapbtn');
 const settingsBtn = $('mr-settingsbtn');
 const volumeInput = $('mr-volume');
 const volumeValue = $('mr-volval');
+const musicInput = $('mr-music');
+const musicValue = $('mr-musicval');
 const graphicsButtons = Array.from(settingsEl.querySelectorAll('#mr-graphics button'));
 const graphicsHint = $('mr-gfxhint');
 const rideChip = $('mr-ridechip');
@@ -350,6 +357,7 @@ export function setSound(on) {
   renderSoundIcons();
   if (on) unlockAudio();
   else stopAllAudio();
+  onSoundToggled(on);
 }
 
 function openMaps() {
@@ -370,6 +378,9 @@ export function renderSettingsUi() {
   const pct = Math.round(settings.volume * 100);
   volumeInput.value = String(pct);
   volumeValue.textContent = `${pct}%`;
+  const musicPct = Math.round(settings.musicVolume * 100);
+  musicInput.value = String(musicPct);
+  musicValue.textContent = `${musicPct}%`;
   for (const b of graphicsButtons) b.classList.toggle('active', b.dataset.g === settings.graphics);
   graphicsHint.textContent = GRAPHICS_HINTS[settings.graphics];
 }
@@ -379,6 +390,7 @@ function openSettings() {
 }
 function closeSettings() {
   settingsEl.style.display = 'none';
+  stopMusicPreview();
 }
 // the menu's pop-up screens (map picker, settings): game keys must not act while one is open
 export function isModalOpen() {
@@ -485,6 +497,12 @@ volumeInput.addEventListener('input', () => {
   volumeValue.textContent = `${volumeInput.value}%`;
 });
 volumeInput.addEventListener('change', () => playTestSound());
+// the music slider plays a few seconds of the track so the level can be judged
+musicInput.addEventListener('input', () => {
+  setMusicVolume(Number(musicInput.value) / 100);
+  musicValue.textContent = `${musicInput.value}%`;
+});
+musicInput.addEventListener('change', () => previewMusic());
 for (const b of graphicsButtons) {
   b.addEventListener('click', () => {
     b.blur();

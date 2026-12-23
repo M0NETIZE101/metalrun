@@ -17,7 +17,8 @@ ES modules need a web server (double-clicking `index.html` will not work):
       state.js             shared state: `game` (current run), `settings` (saved choices), tiny event bus
       scene.js             three.js scene / camera / renderer / lights, resize, render quality, shader warm-up
       assets.js            texture loader for the character PNG maps
-      audio.js             milestone sound + random character voice lines (respects the Sound setting)
+      audio.js             milestone sound + random character voice lines + synthesized effects (respects Sound + volume)
+      music.js             background music: download, fades, pause on hidden tab, settings preview
       ui.js                menu, HUD, map picker, countdown, game-over card. Plain DOM + CSS; knows no game logic
       world/
         neonTrack.js       Neon Night map: road, glowing curbs / rail posts, side buildings
@@ -55,10 +56,16 @@ ES modules need a web server (double-clicking `index.html` will not work):
 - World / player modules announce changes with `emit('assets-changed')`; `gameplay/flow.js` listens and refreshes the menu.
 
 ## Settings
-The gear button on the menu opens Settings: **Sound volume** (slider, scales every sound) and **Graphics**
+The gear button on the menu opens Settings: **Music** and **Sound effects** volume sliders and **Graphics**
 (Auto / High / Low). Auto starts at full quality and lowers itself if the frame rate stays low; High never lowers;
-Low starts at the lowest quality. Both choices are saved in the browser. The Music volume slider arrives with the
-background music (next phase).
+Low starts at the lowest quality. Everything is saved in the browser. Moving the music slider plays a short sample.
+
+## Background music
+`src/music.js` plays the track while a run is in progress (fades in during the countdown, fades out on game over,
+restarts from the beginning each run). The track downloads in the background while you look at the menu and plays
+from memory, so a slow connection cannot make it stutter. It pauses when the tab is hidden and follows the SOUND
+(mute) button. More tracks: prepare them with `bash tools/prepare-music.sh` and add the file to `MUSIC_TRACKS` in
+`src/config.js` (they play one after another, one per run).
 
 ## The scooter power-up
 A scooter appears in a random lane every ~15-20 s (first one after ~10 s). Run into it to ride: you get an extra
@@ -82,8 +89,10 @@ Crashing on foot still costs a life. There is no sliding on the scooter, and the
     models/traffic.glb                                 traffic vehicles
     models/CartoonCity/city_pack.glb + textures/       Cartoon City
     models/texture_*.jpg                               character PBR maps (the old .png files still work as a fallback)
+    audio/bgmusic1.mp3, milestone.mp3, char_*.mp3      music + sounds
 
 ## Rebuilding the optimised models (optional)
     cd tools && npm install
     node build-city-pack.mjs <Cartoon_City_Streets_2.glb> ../models/CartoonCity
     node build-traffic-pack.mjs <traffic1.glb> <traffic2.glb> ../models
+    bash prepare-music.sh <track.mp3> ../audio/<name>.mp3 [trim_seconds]     (needs ffmpeg)

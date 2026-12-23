@@ -53,7 +53,7 @@ export function playRandomCharacterAudio() {
 // ---- Synthesized sound effects (no audio files needed) ----
 let audioCtx = null;
 let masterGain = null; // everything synthesized goes through this, so the volume setting applies
-function getAudioContext() {
+export function getAudioContext() {
   if (!settings.soundOn) return null;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;

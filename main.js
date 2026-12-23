@@ -20,6 +20,7 @@ import { updateEffects } from './src/world/effects.js';
 import { rig } from './src/player/rig.js';
 import { loadRunner } from './src/player/runner.js';
 import { loadScooterAvatar } from './src/player/scooter.js';
+import { prepareMusic, updateMusic } from './src/music.js';
 import { showStartScreen, startGame, updateCountdown, updateHud, applyUiState, refreshUi } from './src/gameplay/flow.js';
 import './src/gameplay/controls.js';
 import { updatePlaying, updateCharacterTransform, checkCollisions } from './src/gameplay/update.js';
@@ -51,6 +52,7 @@ function animate(timestamp) {
   updateCharacterTransform(dt);
   scrollWorld(dt);
   updateEffects(dt);
+  updateMusic(dt);
   if (game.state === 'playing') checkCollisions();
   updateCamera(dt);
   trackFrameRate(dt, game.state === 'playing');
@@ -68,6 +70,7 @@ async function loadRunnerAndShowMenu() {
   // While the player looks at the menu, quietly fetch the scooter power-up and the traffic vehicles
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
   idle(() => {
+    prepareMusic(); // the track downloads now, so it is ready (and never stutters) when the run starts
     loadScooterAvatar();
     loadTraffic();
   });

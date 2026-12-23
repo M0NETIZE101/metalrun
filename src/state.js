@@ -1,5 +1,5 @@
 // Shared runtime state. Modules import these objects instead of sharing module-level `let`s.
-import { BEST_KEY, SOUND_KEY, MAP_KEY, VOLUME_KEY, GRAPHICS_KEY, MAX_LIVES, MILESTONE_STEP } from './config.js';
+import { BEST_KEY, SOUND_KEY, MAP_KEY, VOLUME_KEY, GRAPHICS_KEY, MUSIC_VOLUME_KEY, DEFAULT_MUSIC_VOLUME, MAX_LIVES, MILESTONE_STEP } from './config.js';
 
 const read = (key) => {
   try {
@@ -16,10 +16,11 @@ const write = (key, value) => {
   }
 };
 
-const readVolume = () => {
-  const v = parseFloat(read(VOLUME_KEY));
-  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
+const readLevel = (key, fallback) => {
+  const v = parseFloat(read(key));
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
 };
+const readVolume = () => readLevel(VOLUME_KEY, 1);
 const readGraphics = () => {
   const g = read(GRAPHICS_KEY);
   return g === 'high' || g === 'low' ? g : 'auto';
@@ -51,7 +52,8 @@ export const game = {
 export const settings = {
   soundOn: read(SOUND_KEY) !== 'off',
   map: read(MAP_KEY) === 'city' ? 'city' : 'neon',
-  volume: readVolume(),                  // 0..1, scales every sound
+  volume: readVolume(),                  // 0..1, scales the sound effects and voices
+  musicVolume: readLevel(MUSIC_VOLUME_KEY, DEFAULT_MUSIC_VOLUME), // 0..1, background music
   graphics: readGraphics(),              // 'auto' | 'high' | 'low'
 };
 
@@ -59,11 +61,12 @@ export function saveBest(value) {
   write(BEST_KEY, String(value));
 }
 
-// persist('soundOn' | 'map' | 'volume' | 'graphics') writes the current value of that setting
+// persist('soundOn' | 'map' | 'volume' | 'musicVolume' | 'graphics') writes the current value of that setting
 export function persist(name) {
   if (name === 'soundOn') write(SOUND_KEY, settings.soundOn ? 'on' : 'off');
   else if (name === 'map') write(MAP_KEY, settings.map);
   else if (name === 'volume') write(VOLUME_KEY, String(settings.volume));
+  else if (name === 'musicVolume') write(MUSIC_VOLUME_KEY, String(settings.musicVolume));
   else if (name === 'graphics') write(GRAPHICS_KEY, settings.graphics);
 }
 

@@ -7,6 +7,7 @@ export const SOUND_KEY = 'rawatRun.sound';
 export const MAP_KEY = 'rawatRun.map';
 export const VOLUME_KEY = 'rawatRun.volume';
 export const GRAPHICS_KEY = 'rawatRun.graphics';
+export const MUSIC_VOLUME_KEY = 'rawatRun.musicVolume';
 
 // Lanes
 export const LANES = [-2.2, 0, 2.2];
@@ -58,3 +59,11 @@ export const PICKUP_AFTER_CRASH = [12, 18];     // seconds before the next scoot
 export const PICKUP_SPAWN_Z = -62;
 export const PICKUP_SCORE = 50;                 // bonus for grabbing a scooter
 export const SCOOTER_CRASH_HOP = 9;             // upward launch of the runner when the scooter blows up
+
+// Background music. Add more tracks here and they play one after another (one per run).
+export const MUSIC_TRACKS = ['./audio/bgmusic1.mp3'];
+export const DEFAULT_MUSIC_VOLUME = 0.7;   // the tracks are mastered quiet (about -19 LUFS) so they sit under the effects
+export const MUSIC_FADE_IN = 1.2;          // seconds
+export const MUSIC_FADE_OUT = 0.9;
+export const MUSIC_PREVIEW_SECONDS = 2.5;  // how long the Settings slider plays a sample
+export const MUSIC_PREVIEW_START = 8;      // sample from this point (the intro is very quiet)
