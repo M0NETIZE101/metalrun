@@ -12,7 +12,7 @@ import { game, settings } from './src/state.js';
 import { handlers, renderSoundIcons, renderSettingsUi } from './src/ui.js';
 import './src/audio.js';
 import './src/world/neonTrack.js';
-import './src/world/obstacles.js';
+import { loadBlockModels } from './src/world/obstacles.js';
 import { applyMapVisuals, selectMap, loadCity, prefetchCity } from './src/world/maps.js';
 import { scrollWorld } from './src/world/scroll.js';
 import { loadTraffic } from './src/world/traffic.js';
@@ -21,7 +21,7 @@ import { rig } from './src/player/rig.js';
 import { loadRunner } from './src/player/runner.js';
 import { loadScooterAvatar } from './src/player/scooter.js';
 import { prepareMusic, updateMusic } from './src/music.js';
-import { showStartScreen, startGame, updateCountdown, updateHud, applyUiState, refreshUi } from './src/gameplay/flow.js';
+import { showStartScreen, startGame, updateCountdown, updateHud, applyUiState, refreshUi, pauseGame, resumeGame } from './src/gameplay/flow.js';
 import './src/gameplay/controls.js';
 import { updatePlaying, updateCharacterTransform, checkCollisions } from './src/gameplay/update.js';
 import { updateCamera } from './src/gameplay/cameraRig.js';
@@ -32,6 +32,8 @@ handlers.start = () => startGame();
 handlers.toMenu = () => showStartScreen();
 handlers.selectMap = (key) => selectMap(key);
 handlers.graphicsChanged = () => applyGraphicsSetting();
+handlers.pause = () => pauseGame();
+handlers.resume = () => resumeGame();
 handlers.mapsOpened = () => {
   refreshUi();
   prefetchCity(); // the player is probably about to pick the city: start downloading it quietly
@@ -44,14 +46,19 @@ function animate(timestamp) {
   requestAnimationFrame(animate);
   timer.update(timestamp);
   const dt = Math.min(timer.getDelta(), 0.05);
+  const paused = game.state === 'paused';
 
-  if (rig.mixer) rig.mixer.update(dt);
+  // while paused the world freezes completely: no animation, no scrolling, no particles.
+  // updateMusic keeps running so the fade-out to silence can finish.
+  if (rig.mixer && !paused) rig.mixer.update(dt);
   if (game.state === 'countdown') updateCountdown(dt);
   if (game.state === 'playing') updatePlaying(dt);
 
-  updateCharacterTransform(dt);
-  scrollWorld(dt);
-  updateEffects(dt);
+  if (!paused) {
+    updateCharacterTransform(dt);
+    scrollWorld(dt);
+    updateEffects(dt);
+  }
   updateMusic(dt);
   if (game.state === 'playing') checkCollisions();
   updateCamera(dt);
@@ -71,6 +78,7 @@ async function loadRunnerAndShowMenu() {
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
   idle(() => {
     prepareMusic(); // the track downloads now, so it is ready (and never stutters) when the run starts
+    loadBlockModels(); // the roadblock obstacles (they stay as plain blocks if this fails)
     loadScooterAvatar();
     loadTraffic();
   });

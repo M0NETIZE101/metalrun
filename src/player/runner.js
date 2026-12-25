@@ -5,19 +5,13 @@ import { game } from '../state.js';
 import { LANES } from '../config.js';
 import { loadMap } from '../assets.js';
 import { rig, switchAnimation } from './rig.js';
-import { fbxLoader, loadClip } from './clips.js';
+import { loadClip } from './clips.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// Character: models/run.glb (mesh + run clip), falling back to models/run.fbx
+// Character: models/run.glb (mesh + run clip)
 async function loadCharacterModel() {
-  try {
-    const gltf = await new GLTFLoader().loadAsync('./models/run.glb');
-    return { object: gltf.scene, animations: gltf.animations };
-  } catch (err) {
-    console.info('run.glb not found, falling back to run.fbx');
-    const fbx = await fbxLoader.loadAsync('./models/run.fbx');
-    return { object: fbx, animations: fbx.animations };
-  }
+  const gltf = await new GLTFLoader().loadAsync('./models/run.glb');
+  return { object: gltf.scene, animations: gltf.animations };
 }
 
 export async function loadRunner() {
@@ -39,32 +33,32 @@ export async function loadRunner() {
     roughness: roughnessMap ? 0.85 : 0.75,
   });
 
-  const { object: runFbx, animations: runClips } = await loadCharacterModel();
+  const { object: runModel, animations: runClips } = await loadCharacterModel();
 
-  runFbx.traverse((child) => {
+  runModel.traverse((child) => {
     if (child.isMesh) {
       child.material = material;
     }
   });
 
-  runFbx.scale.setScalar(0.01);
-  const initialBox = new THREE.Box3().setFromObject(runFbx);
+  runModel.scale.setScalar(0.01);
+  const initialBox = new THREE.Box3().setFromObject(runModel);
   const size = new THREE.Vector3();
   initialBox.getSize(size);
   if (size.y > 0) {
-    runFbx.scale.multiplyScalar(2.0 / size.y);
+    runModel.scale.multiplyScalar(2.0 / size.y);
   }
 
-  const box = new THREE.Box3().setFromObject(runFbx);
+  const box = new THREE.Box3().setFromObject(runModel);
   const center = new THREE.Vector3();
   box.getCenter(center);
-  runFbx.position.x = LANES[game.lane] - center.x;
-  runFbx.position.z -= center.z;
-  runFbx.position.y -= box.min.y;
+  runModel.position.x = LANES[game.lane] - center.x;
+  runModel.position.z -= center.z;
+  runModel.position.y -= box.min.y;
 
-  runFbx.rotation.y = Math.PI;
+  runModel.rotation.y = Math.PI;
 
-  rig.character = runFbx;
+  rig.character = runModel;
   scene.add(rig.character);
   rig.baseY = rig.character.position.y;
   rig.baseScaleY = rig.character.scale.y;

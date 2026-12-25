@@ -184,14 +184,14 @@ uiStyle.textContent = `
     background: #e5251c; border: 3px solid #fff3c4; transform: rotate(-4deg); animation: mr-pulse 1.2s ease-in-out infinite;
   }
   .mr-btns { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
-  .mr-pill {
+  .mr-ui .mr-pill {
     width: 100%; padding: 14px; border-radius: 18px; font-size: 26px; color: #fff; letter-spacing: 1px;
     border: 4px solid #ffe45c; background: linear-gradient(#ff9a2e, #f06a00); box-shadow: 0 6px 0 #8a3500;
     text-shadow: 0 2px 0 rgba(90,30,0,.7); transition: transform .1s, box-shadow .1s;
   }
-  .mr-pill.blue { background: linear-gradient(#5aa9ff, #2f6fd8); border-color: #cfe4ff; box-shadow: 0 6px 0 #173f86; text-shadow: 0 2px 0 rgba(10,30,80,.7); }
-  .mr-pill:active { transform: translateY(5px); box-shadow: 0 1px 0 #8a3500; }
-  .mr-pill:disabled { filter: grayscale(1); opacity: .6; pointer-events: none; }
+  .mr-ui .mr-pill.blue { background: linear-gradient(#5aa9ff, #2f6fd8); border-color: #cfe4ff; box-shadow: 0 6px 0 #173f86; text-shadow: 0 2px 0 rgba(10,30,80,.7); }
+  .mr-ui .mr-pill:active { transform: translateY(5px); box-shadow: 0 1px 0 #8a3500; }
+  .mr-ui .mr-pill:disabled { filter: grayscale(1); opacity: .6; pointer-events: none; }
 `;
 document.head.appendChild(uiStyle);
 
@@ -200,6 +200,7 @@ const ICON = {
   volOn: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
   volOff: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
   voice: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>',
   scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M8.5 17.5h7M15.5 17.5l-1.7-9H17M10 17.5l-2-5H5M12.5 8.5H10"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>',
@@ -229,7 +230,7 @@ menuEl.innerHTML = `
       <div class="mr-item"><button type="button" class="mr-round" id="mr-voicebtn" aria-label="Play character voice">${ICON.voice}</button><span class="mr-outline mr-lbl">VOICE</span></div>
       <div class="mr-item"><div class="mr-round mr-static">${ICON.trophy}</div><span class="mr-outline mr-lbl" id="mr-bestlbl">BEST 0</span></div>
     </div>
-    <div class="mr-hint">A / D or ← → move · W / ↑ / Space jump · S / ↓ slide · or swipe</div>
+    <div class="mr-hint">A / D or ← → move · W / ↑ / Space jump · S / ↓ slide · P / Esc pause · or swipe</div>
   </div>
 `;
 
@@ -243,6 +244,7 @@ hudEl.innerHTML = `
   <div class="mr-chip ride" id="mr-ridechip">${ICON.scooter} SCOOTER</div>
   <div class="mr-spacer"></div>
   <button type="button" class="mr-mini" id="mr-hudsound" aria-label="Toggle sound"></button>
+  <button type="button" class="mr-mini" id="mr-hudpause" aria-label="Pause game">${ICON.pause}</button>
 `;
 
 // --- countdown ---
@@ -311,7 +313,23 @@ overEl.innerHTML = `
   </div>
 `;
 
-document.body.append(menuEl, hudEl, countEl, mapsEl, settingsEl, overEl);
+// --- pause ---
+const pauseEl = document.createElement('div');
+pauseEl.id = 'mr-pause';
+pauseEl.className = 'mr-ui mr-modal';
+pauseEl.innerHTML = `
+  <div class="mr-panel">
+    <h2 class="mr-title mr-outline">PAUSED</h2>
+    <div class="mr-over-lbl mr-outline">SCORE</div>
+    <div class="mr-over-score mr-outline" id="mr-pausescore">0</div>
+    <div class="mr-btns">
+      <button type="button" class="mr-pill" id="mr-resume">RESUME</button>
+      <button type="button" class="mr-pill blue" id="mr-quit">MENU</button>
+    </div>
+  </div>
+`;
+
+document.body.append(menuEl, hudEl, countEl, mapsEl, settingsEl, overEl, pauseEl);
 
 
 const $ = (id) => document.getElementById(id);
@@ -339,10 +357,12 @@ const mapCards = Array.from(mapsEl.querySelectorAll('.mr-card'));
 // The UI never imports game logic. Game code fills in these callbacks (see main.js).
 export const handlers = {
   start() {},          // Start / Play Again pressed
-  toMenu() {},         // MENU pressed on the game-over card
+  toMenu() {},         // MENU pressed on the game-over / pause card
   selectMap(key) {},   // a map card was chosen
   mapsOpened() {},     // the map picker was opened
   graphicsChanged(mode) {}, // the Graphics setting changed ('auto' | 'high' | 'low')
+  pause() {},          // the HUD pause button was tapped
+  resume() {},         // RESUME pressed (or P / Esc while paused)
 };
 
 export function renderSoundIcons() {
@@ -407,6 +427,11 @@ export function fillOverCard(finalScore, isBest, best) {
   $('mr-newbest').style.display = isBest ? 'block' : 'none';
 }
 
+// The score shown on the pause card
+export function fillPauseCard(score) {
+  $('mr-pausescore').textContent = String(score);
+}
+
 // HUD text
 export function setScoreText(shown) {
   scoreBadge.textContent = `SCORE ${shown}`;
@@ -443,9 +468,10 @@ export function showGo(isStillPlaying) {
 export function setUiForState(state) {
   menuEl.style.display = state === 'start' ? 'flex' : 'none';
   overEl.style.display = state === 'over' ? 'flex' : 'none';
+  pauseEl.style.display = state === 'paused' ? 'flex' : 'none';
   hudEl.style.display = state === 'start' ? 'none' : 'flex';
   countEl.style.display = state === 'countdown' ? 'flex' : 'none';
-  if (state !== 'start') closeModals();
+  if (state !== 'start' && state !== 'paused') closeModals();
 }
 
 // The "SCOOTER" chip in the HUD while the extra-health scooter is being ridden
@@ -485,6 +511,9 @@ press($('mr-setclose'), () => closeSettings());
 press($('mr-mapclose'), () => closeMaps());
 press(soundBtn, () => setSound(!settings.soundOn));
 press(hudSoundBtn, () => setSound(!settings.soundOn));
+press($('mr-hudpause'), () => handlers.pause());
+press($('mr-resume'), () => handlers.resume());
+press($('mr-quit'), () => handlers.toMenu());
 press(voiceBtn, () => {
   if (!settings.soundOn) setSound(true);
   playRandomCharacterAudio();

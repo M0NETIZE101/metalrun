@@ -40,6 +40,11 @@ export const JUMP_CLIP_SPEED = 0.95;
 // Slide: the 1.53 s clip is sped up to fit SLIDE_DURATION (drop, hold low, stand up)
 export const SLIDE_CLIP_SPEED = 2.0;
 
+// Obstacles: roadblock models (models/roadblockjump.glb, models/roadblockslide.glb) replace the plain
+// low / overhead blocks once loaded. Collision height comes from the model; these two numbers tune it.
+export const OVERHEAD_PANEL_BOTTOM = 1.1;     // slide barricade: the panel's lower edge is scaled to sit here
+export const OBSTACLE_MIN_HALF_DEPTH = 0.35;  // collision depth floor, so fast obstacles can't be tunneled through
+
 // Scooter avatar (rider.glb + scooter.glb). Fitted visually, in rider-model units
 // (before the whole group is scaled to game size).
 export const RIDER_LIFT = 0.18;       // raises the rider so the feet sit on the scooter's floorboard

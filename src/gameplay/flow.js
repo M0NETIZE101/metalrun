@@ -3,12 +3,12 @@ import { game, settings, saveBest, on } from '../state.js';
 import { LANES, BASE_SPEED, MAX_LIVES, MILESTONE_STEP, COUNT_STEP, INVULN_TIME } from '../config.js';
 import {
   setUiForState, renderMapUi, renderStartButton, setScoreText, setBestText, setLivesText,
-  showCountText, resetCountText, showGo, fillOverCard,
+  showCountText, resetCountText, showGo, fillOverCard, fillPauseCard,
 } from '../ui.js';
 import { playRandomCharacterAudio } from '../audio.js';
-import { startMusic, stopMusic } from '../music.js';
+import { startMusic, stopMusic, holdMusic } from '../music.js';
 import { rig, switchAnimation } from '../player/rig.js';
-import { obstaclesGroup, layoutObstacles } from '../world/obstacles.js';
+import { obstaclesGroup, layoutObstacles, loadBlockModels } from '../world/obstacles.js';
 import { cityInfo } from '../world/city.js';
 import { loadScooterAvatar } from '../player/scooter.js';
 import { loadTraffic } from '../world/traffic.js';
@@ -88,6 +88,7 @@ export function startGame() {
   startMusic(); // inside the Start tap, so the browser allows sound; it fades in during the countdown
   loadScooterAvatar(); // no-ops if already loaded: the scooter power-up needs these in the background
   loadTraffic();
+  loadBlockModels(); // same for the roadblock obstacles (normally prefetched while the menu idles)
   game.speed = 0; // the world waits during the countdown
   game.state = 'countdown';
   game.countdownT = 0;
@@ -106,10 +107,40 @@ export function updateCountdown(dt) {
   // GO!
   game.state = 'playing';
   game.speed = BASE_SPEED;
-  switchAnimation('run', 0.15);
+  // resuming a paused run: keep a mid-air jump or an active slide as it was
+  if (!game.sliding && game.playerY <= 0.001) switchAnimation('run', 0.15);
   applyUiState();
   showGo(() => game.state === 'playing');
 }
+
+// Pausing: the world, the runner and the music freeze (see main.js). Pause is only possible
+// while actually playing, so the countdown and the game-over card can never get stuck.
+export function pauseGame() {
+  if (game.state !== 'playing') return;
+  game.state = 'paused';
+  game.speed = 0; // scrollWorld stops with it; updatePlaying recomputes the speed on resume
+  holdMusic(true);
+  fillPauseCard(Math.floor(game.score));
+  applyUiState();
+}
+
+// Resuming re-uses the countdown, but skips "3" and "2": a quick "1 ... GO!" so nothing
+// can hit the player the very frame the game comes back.
+export function resumeGame() {
+  if (game.state !== 'paused') return;
+  game.state = 'countdown';
+  game.countdownT = COUNT_STEP * 2;
+  game.speed = 0;
+  resetCountText();
+  holdMusic(false);
+  applyUiState();
+}
+
+// A run must not keep playing blind: switching apps / tabs / locking the phone pauses the game
+// (the music module already pauses the track itself on visibilitychange).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.state === 'playing') pauseGame();
+});
 
 function gameOver() {
   stopMusic(); // fades out

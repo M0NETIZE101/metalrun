@@ -6,7 +6,7 @@ import {
 import { isModalOpen, closeModals } from '../ui.js';
 import { playRandomCharacterAudio } from '../audio.js';
 import { rig, switchAnimation, launchJump } from '../player/rig.js';
-import { startGame } from './flow.js';
+import { startGame, pauseGame, resumeGame } from './flow.js';
 
 // Player actions (only while playing)
 export function moveLane(deltaLane) {
@@ -47,6 +47,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  // while paused, only the resume keys do anything (the run keys stay frozen)
+  if (game.state === 'paused') {
+    if (k === 'p' || k === 'escape' || k === ' ' || k === 'enter') resumeGame();
+    return;
+  }
+
   if (k === 'v') {
     playRandomCharacterAudio();
     return;
@@ -54,6 +60,11 @@ window.addEventListener('keydown', (e) => {
 
   if (game.state !== 'playing') {
     if (k === 'enter' || k === ' ') startGame();
+    return;
+  }
+
+  if (k === 'p' || k === 'escape') {
+    pauseGame();
     return;
   }
 

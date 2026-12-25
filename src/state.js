@@ -28,7 +28,7 @@ const readGraphics = () => {
 
 // The current run
 export const game = {
-  state: 'start', // 'start' | 'countdown' | 'playing' | 'over'
+  state: 'start', // 'start' | 'countdown' | 'playing' | 'paused' | 'over'
   score: 0,
   best: parseInt(read(BEST_KEY), 10) || 0,
   lives: MAX_LIVES,

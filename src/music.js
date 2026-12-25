@@ -19,6 +19,7 @@ let blobUrl = null;
 let loading = null;
 let ready = false;       // the real track is loaded into the audio element
 let wanted = false;      // a run is in progress
+let held = false;        // the game is paused: hold the track where it is, resume from the same spot
 let previewT = 0;        // seconds of Settings preview left
 let level = 0;           // current fade level 0..1
 let hidden = false;      // browser tab hidden
@@ -54,7 +55,7 @@ function tryPlay() {
 }
 
 function wantsSound() {
-  return (wanted || previewT > 0) && settings.soundOn && settings.musicVolume > 0 && !hidden;
+  return (wanted || previewT > 0) && !held && settings.soundOn && settings.musicVolume > 0 && !hidden;
 }
 
 function loadTrack(index) {
@@ -109,6 +110,17 @@ export function stopMusic() {
   if (!wanted) return;
   wanted = false;
   rotatePending = MUSIC_TRACKS.length > 1;
+}
+
+// The pause overlay: hold the track instead of stopping it (stopMusic would queue the next
+// track for the next run and start this one over from 0). The fade-out still runs while held.
+export function holdMusic(onHold) {
+  held = onHold;
+  if (onHold) audio.pause();
+  else if (wantsSound()) {
+    connectGraph();
+    tryPlay();
+  }
 }
 
 // plays a few seconds while the player drags the MUSIC VOLUME slider
